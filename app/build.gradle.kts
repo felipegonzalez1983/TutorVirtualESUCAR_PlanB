@@ -1,8 +1,9 @@
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 
-    // Procesador para generar las clases de Room
+    // Procesador de Room
     id("com.google.devtools.ksp") version "2.3.13"
 }
 
@@ -51,7 +52,14 @@ android {
 }
 
 dependencies {
-    implementation("androidx.compose.material:material-icons-extended")
+
+    // ==========================================
+    // ICONOS DE MATERIAL
+    // ==========================================
+
+    implementation(
+        "androidx.compose.material:material-icons-extended"
+    )
 
     // ==========================================
     // JETPACK COMPOSE
@@ -71,9 +79,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
 
     // ==========================================
-    // ANDROIDX FRAGMENT
-    // COMPATIBILIDAD CON ACTIVITY RESULT API
-    // Y FRAGMENTACTIVITY PARA BIOMETRIA
+    // FRAGMENT Y BIOMETRIA
     // ==========================================
 
     implementation(
@@ -107,13 +113,13 @@ dependencies {
         "androidx.room:room-ktx:2.8.5"
     )
 
-    // GENERACION DE CODIGO ROOM
+    // Generacion de codigo Room
     ksp(
         "androidx.room:room-compiler:2.8.5"
     )
 
     // ==========================================
-    // BIOMETRIA
+    // AUTENTICACION BIOMETRICA
     // ==========================================
 
     implementation(
@@ -121,7 +127,23 @@ dependencies {
     )
 
     // ==========================================
-    // PRUEBAS
+    // RETROFIT - API REST
+    // ==========================================
+
+    implementation(
+        "com.squareup.retrofit2:retrofit:2.12.0"
+    )
+
+    // ==========================================
+    // GSON CONVERTER - JSON
+    // ==========================================
+
+    implementation(
+        "com.squareup.retrofit2:converter-gson:2.12.0"
+    )
+
+    // ==========================================
+    // PRUEBAS UNITARIAS
     // ==========================================
 
     testImplementation(libs.junit)

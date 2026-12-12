@@ -6,7 +6,7 @@
     <!-- ========================================== -->
 
     <!-- ========================================== -->
-    <!-- INTERNET -->
+    <!-- INTERNET Y CONEXION API REST -->
     <!-- ========================================== -->
 
     <uses-permission
@@ -36,15 +36,12 @@
     <!-- UBICACION GPS -->
     <!-- ========================================== -->
 
-    <!-- Permiso para ubicacion precisa -->
     <uses-permission
         android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- Permiso para ubicacion aproximada -->
     <uses-permission
         android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- GPS opcional -->
     <uses-feature
         android:name="android.hardware.location.gps"
         android:required="false" />
@@ -59,6 +56,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Tutor Virtual ESUCAR Plan B"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.TutorVirtualESUCAR">
 
         <!-- ====================================== -->
@@ -91,7 +89,7 @@
             android:exported="false" />
 
         <!-- ====================================== -->
-        <!-- RECUPERAR RECORDATORIOS AL REINICIAR -->
+        <!-- RECUPERAR ALARMAS TRAS REINICIO -->
         <!-- ====================================== -->
 
         <receiver
