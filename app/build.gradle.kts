@@ -51,6 +51,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.compose.material:material-icons-extended")
 
     // ==========================================
     // JETPACK COMPOSE

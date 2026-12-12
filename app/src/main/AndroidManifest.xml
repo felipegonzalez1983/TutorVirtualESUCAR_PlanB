@@ -2,10 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- ========================================== -->
+    <!-- TUTOR VIRTUAL ESUCAR - PLAN B -->
+    <!-- ========================================== -->
+
+    <!-- ========================================== -->
     <!-- INTERNET -->
     <!-- ========================================== -->
 
-    <!-- Conexion para actualizar contenido -->
     <uses-permission
         android:name="android.permission.INTERNET" />
 
@@ -13,11 +16,9 @@
     <!-- NOTIFICACIONES Y RECORDATORIOS -->
     <!-- ========================================== -->
 
-    <!-- Notificaciones en Android 13 o superior -->
     <uses-permission
         android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Recuperar recordatorios al reiniciar -->
     <uses-permission
         android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -25,21 +26,37 @@
     <!-- AUTENTICACION BIOMETRICA -->
     <!-- ========================================== -->
 
-    <!-- Autenticacion con biometria compatible -->
     <uses-permission
         android:name="android.permission.USE_BIOMETRIC" />
 
-    <!-- Compatibilidad con lectores de huella -->
-    <!-- en versiones anteriores de Android -->
     <uses-permission
         android:name="android.permission.USE_FINGERPRINT" />
 
     <!-- ========================================== -->
-    <!-- APLICACION ESUCAR -->
+    <!-- UBICACION GPS -->
+    <!-- ========================================== -->
+
+    <!-- Permiso para ubicacion precisa -->
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Permiso para ubicacion aproximada -->
+    <uses-permission
+        android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- GPS opcional -->
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+
+    <!-- ========================================== -->
+    <!-- CONFIGURACION DE LA APLICACION -->
     <!-- ========================================== -->
 
     <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Tutor Virtual ESUCAR Plan B"
         android:supportsRtl="true"
         android:theme="@style/Theme.TutorVirtualESUCAR">
@@ -53,11 +70,13 @@
             android:exported="true">
 
             <intent-filter>
+
                 <action
                     android:name="android.intent.action.MAIN" />
 
                 <category
                     android:name="android.intent.category.LAUNCHER" />
+
             </intent-filter>
 
         </activity>
@@ -72,7 +91,7 @@
             android:exported="false" />
 
         <!-- ====================================== -->
-        <!-- RECUPERAR ALARMAS TRAS REINICIO -->
+        <!-- RECUPERAR RECORDATORIOS AL REINICIAR -->
         <!-- ====================================== -->
 
         <receiver
@@ -81,8 +100,10 @@
             android:exported="false">
 
             <intent-filter>
+
                 <action
                     android:name="android.intent.action.BOOT_COMPLETED" />
+
             </intent-filter>
 
         </receiver>

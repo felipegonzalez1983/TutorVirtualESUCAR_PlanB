@@ -1,3 +1,4 @@
+
 package cl.duoc.tutorvirtual.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -20,12 +21,40 @@ import androidx.compose.ui.unit.sp
 
 import cl.duoc.tutorvirtual.ui.theme.LocalColoresEsucar
 
-// Opciones disponibles en el inicio
+// ======================================================
+// TUTOR VIRTUAL ESUCAR - PLAN B
+// PANTALLA DE INICIO
+//
+// Incluye:
+// - Identidad institucional de ESUCAR
+// - Logo de Gobierno de Chile en el pie
+// - Encabezado de Mi Agenda Academica
+// - Resumen de seguimiento academico
+// - Seis opciones de navegacion
+// - Compatibilidad con el tema existente
+// - Aviso de prototipo academico
+//
+// Los componentes de identidad estan definidos en:
+// IdentidadInstitucional.kt
+//
+// Las imagenes se encuentran en:
+// res/drawable/logo_esucar.png
+// res/drawable/logo_gobierno_chile.png
+// ======================================================
+
+// ======================================================
+// MODELO DE OPCION DE INICIO
+// ======================================================
+
 private data class OpcionInicio(
     val numero: String,
     val titulo: String,
     val descripcion: String
 )
+
+// ======================================================
+// PANTALLA PRINCIPAL
+// ======================================================
 
 @Composable
 fun HomeScreen(
@@ -33,12 +62,14 @@ fun HomeScreen(
     onOptionClick: (String) -> Unit = {}
 ) {
 
-    // Colores normales o de alto contraste
     val colores = LocalColoresEsucar.current
 
     val altoContraste = colores.fondo == Color.Black
 
-    // Mantenemos los nombres utilizados por AppNavigation
+    // ==============================================
+    // OPCIONES COMPATIBLES CON APPNAVIGATION
+    // ==============================================
+
     val opciones = remember {
         listOf(
             OpcionInicio(
@@ -85,85 +116,41 @@ fun HomeScreen(
         )
     }
 
+    // ==============================================
+    // CONTENIDO PRINCIPAL
+    // ==============================================
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(colores.fondo),
 
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(
+            start = 20.dp,
+            end = 20.dp,
+            top = 20.dp,
+            bottom = 100.dp
+        ),
 
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement =
+            Arrangement.spacedBy(16.dp)
     ) {
 
-        // ENCABEZADO PRINCIPAL
+        // ==========================================
+        // ENCABEZADO CON LOGO ESUCAR
+        // ==========================================
+
         item {
 
-            Surface(
-                color = colores.encabezado,
-                shape = RoundedCornerShape(24.dp),
-
-                border = if (altoContraste) {
-                    BorderStroke(
-                        width = 1.dp,
-                        color = colores.borde
-                    )
-                } else {
-                    null
-                }
-            ) {
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-
-                    verticalArrangement =
-                        Arrangement.spacedBy(12.dp)
-                ) {
-
-                    Text(
-                        text = "TUTOR VIRTUAL ESUCAR",
-                        color = colores.acento,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = "Mi Agenda Académica",
-                        color = colores.textoEncabezado,
-                        fontSize = 29.sp,
-                        lineHeight = 35.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = "Organiza tu Trabajo de Título, " +
-                                "consulta orientaciones y " +
-                                "revisa tus actividades.",
-                        color = colores.textoEncabezado,
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp
-                    )
-
-                    HorizontalDivider(
-                        color = if (altoContraste) {
-                            Color.White
-                        } else {
-                            Color(0xFF7F9A8B)
-                        }
-                    )
-
-                    Text(
-                        text = "Tu espacio de apoyo académico",
-                        color = colores.textoEncabezado,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
+            EncabezadoInstitucionalEsucar(
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
-        // RESUMEN INFORMATIVO
+        // ==========================================
+        // RESUMEN DE SEGUIMIENTO ACADEMICO
+        // ==========================================
+
         item {
 
             Card(
@@ -204,6 +191,7 @@ fun HomeScreen(
                                 "para revisar el estado de " +
                                 "cada etapa y Calendario académico " +
                                 "para gestionar tus hitos.",
+
                         color = colores.textoSecundario,
                         fontSize = 13.sp,
                         lineHeight = 20.sp
@@ -212,7 +200,10 @@ fun HomeScreen(
             }
         }
 
-        // TÍTULO DE LAS HERRAMIENTAS
+        // ==========================================
+        // TITULO HERRAMIENTAS
+        // ==========================================
+
         item {
 
             Text(
@@ -223,7 +214,13 @@ fun HomeScreen(
             )
         }
 
-        // TARJETAS DE NAVEGACIÓN
+        // ==========================================
+        // SEIS TARJETAS DE NAVEGACION
+        //
+        // Conservamos exactamente los titulos
+        // utilizados por AppNavigation.
+        // ==========================================
+
         items(
             items = opciones,
             key = { it.numero }
@@ -231,29 +228,46 @@ fun HomeScreen(
 
             TarjetaOpcionInicio(
                 opcion = opcion,
+
                 onClick = {
                     onOptionClick(opcion.titulo)
                 }
             )
         }
 
-        // INFORMACIÓN DEL PROTOTIPO
+        // ==========================================
+        // PIE CON LOGO GOBIERNO DE CHILE
+        // Y AVISO ACADEMICO
+        // ==========================================
+
+        item {
+
+            PieInstitucionalEsucar(
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         item {
 
             Text(
-                text = "Tutor Virtual ESUCAR es un " +
-                        "prototipo académico. Las secciones " +
-                        "Normas APA y Biblioteca digital " +
-                        "todavía están en desarrollo. " +
-                        "El contenido de demostración no " +
-                        "constituye información institucional oficial.",
+                text = "Las secciones Normas APA y " +
+                        "Biblioteca digital todavía están " +
+                        "en desarrollo. El contenido de " +
+                        "demostración no constituye " +
+                        "información institucional oficial.",
+
                 color = colores.textoSecundario,
                 fontSize = 12.sp,
                 lineHeight = 19.sp
             )
         }
 
+        // ==========================================
+        // ESPACIO INFERIOR
+        // ==========================================
+
         item {
+
             Spacer(
                 modifier = Modifier.height(8.dp)
             )
@@ -261,7 +275,12 @@ fun HomeScreen(
     }
 }
 
-// TARJETA DE CADA OPCIÓN DEL INICIO
+// ======================================================
+// TARJETA DE NAVEGACION
+//
+// Se conserva el comportamiento existente.
+// ======================================================
+
 @Composable
 private fun TarjetaOpcionInicio(
     opcion: OpcionInicio,
@@ -314,7 +333,10 @@ private fun TarjetaOpcionInicio(
                 Arrangement.spacedBy(14.dp)
         ) {
 
-            // IDENTIFICADOR DE LA OPCIÓN
+            // ======================================
+            // NUMERO DE OPCION
+            // ======================================
+
             Surface(
                 color = if (altoContraste) {
                     Color.Yellow
@@ -346,7 +368,10 @@ private fun TarjetaOpcionInicio(
                 }
             }
 
-            // TÍTULO Y DESCRIPCIÓN
+            // ======================================
+            // TITULO Y DESCRIPCION
+            // ======================================
+
             Column(
                 modifier = Modifier.weight(1f),
 
@@ -370,14 +395,19 @@ private fun TarjetaOpcionInicio(
                 )
             }
 
-            // INDICADOR DE NAVEGACIÓN
+            // ======================================
+            // INDICADOR DE NAVEGACION
+            // ======================================
+
             Text(
                 text = "›",
+
                 color = if (altoContraste) {
                     Color.Yellow
                 } else {
                     colores.texto
                 },
+
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold
             )
