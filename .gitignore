@@ -13,3 +13,34 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# SIVAGON - Seguridad
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Compilaciones y dependencias
+**/build/
+node_modules/
+
+# Respaldos y archivos temporales
+*.bak
+*.bak_*
+*.tmp
+*.log
+
+# Archivos de trabajo que no van al repositorio
+/verificacion_apk/
+/entrega_final/documentacion/
+/.idea/inspectionProfiles/
+/-Uri
+/creensFaqScreenKt98098479inlined$

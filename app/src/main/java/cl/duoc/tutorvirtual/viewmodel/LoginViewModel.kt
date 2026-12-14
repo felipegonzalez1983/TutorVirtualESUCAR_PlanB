@@ -1,89 +1,337 @@
+
 package cl.duoc.tutorvirtual.viewmodel
 
 import android.app.Application
+import android.util.Base64
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+
+import cl.duoc.tutorvirtual.data.AuthRepository
+import cl.duoc.tutorvirtual.data.AuthRetrofitClient
 import cl.duoc.tutorvirtual.data.EstudianteDemo
-import cl.duoc.tutorvirtual.data.EstudiantesDemoRepository
-import cl.duoc.tutorvirtual.data.SesionPreferences
+import cl.duoc.tutorvirtual.data.ResultadoLogin
+import cl.duoc.tutorvirtual.data.SesionSeguraStore
+import cl.duoc.tutorvirtual.data.SesionGuardada
+import cl.duoc.tutorvirtual.data.remote.SesionJwt
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-// ==================================================
-// LOGIN ESTUDIANTIL - TUTOR VIRTUAL ESUCAR
-// AUTENTICACION DE DEMOSTRACION + DATASTORE
-// ==================================================
+import org.json.JSONObject
+import retrofit2.HttpException
+
+// ======================================================
+// TUTOR VIRTUAL ESUCAR
+// LOGIN CON SESION PERSISTENTE
+// RETROFIT + NODE.JS + SQLITE + JWT
+// ALMACENAMIENTO CIFRADO CON ANDROID KEYSTORE
+// ======================================================
 
 class LoginViewModel(
     application: Application
 ) : AndroidViewModel(application) {
 
-    private val sesionPreferences =
-        SesionPreferences(application)
+    private val authRepository = AuthRepository()
 
-    // ESTUDIANTE ACTUAL
+    private val sesionSeguraStore =
+        SesionSeguraStore(application)
+
+    private val mutexSesion = Mutex()
+
+    private val rolesPermitidos = setOf(
+        "estudiante",
+        "docente",
+        "coordinador",
+        "administrador"
+    )
+
     private val _estudianteActual =
         MutableStateFlow<EstudianteDemo?>(null)
 
     val estudianteActual: StateFlow<EstudianteDemo?> =
         _estudianteActual.asStateFlow()
 
-    // MENSAJE DE ERROR
     private val _mensajeError =
         MutableStateFlow<String?>(null)
 
     val mensajeError: StateFlow<String?> =
         _mensajeError.asStateFlow()
 
-    // INDICA SI DATASTORE ESTA CARGANDO
     private val _restaurandoSesion =
         MutableStateFlow(true)
 
     val restaurandoSesion: StateFlow<Boolean> =
         _restaurandoSesion.asStateFlow()
 
-    // EVITA QUE UNA LECTURA ANTIGUA
-    // REABRA UNA SESION CERRADA
+    private val _iniciandoSesion =
+        MutableStateFlow(false)
+
+    val iniciandoSesion: StateFlow<Boolean> =
+        _iniciandoSesion.asStateFlow()
+
+    private val _tokenJWT =
+        MutableStateFlow<String?>(null)
+
+    val tokenJWT: StateFlow<String?> =
+        _tokenJWT.asStateFlow()
+
+    private val _rolActual =
+        MutableStateFlow<String?>(null)
+
+    val rolActual: StateFlow<String?> =
+        _rolActual.asStateFlow()
+
     private var versionSesion = 0
 
     init {
-        recuperarSesion()
+        // El JWT en memoria se recuperara desde
+        // el almacenamiento cifrado si sigue vigente.
+        SesionJwt.cerrarSesion()
+
+        restaurarSesion()
     }
 
     // ==================================================
-    // RECUPERAR SESION AL ABRIR LA APLICACION
+    // CONSTRUIR USUARIO PARA LA INTERFAZ
     // ==================================================
 
-    private fun recuperarSesion() {
+    private fun construirEstudiante(
+        identificador: String,
+        nombre: String,
+        curso: String
+    ): EstudianteDemo {
+
+        return EstudianteDemo(
+            identificador = identificador,
+            nombre = nombre,
+            curso = curso,
+            claveDemo = ""
+        )
+    }
+
+    // ==================================================
+    // LIMPIAR ESTADO EN MEMORIA
+    // ==================================================
+
+    private fun limpiarEstado() {
+
+        SesionJwt.cerrarSesion()
+
+        _tokenJWT.value = null
+        _rolActual.value = null
+        _estudianteActual.value = null
+    }
+
+    // ==================================================
+    // LEER VENCIMIENTO REAL DEL JWT
+    // ==================================================
+
+    private fun vencimientoJwt(
+        token: String
+    ): Long? {
+
+        return try {
+
+            val partes = token.split(".")
+
+            if (partes.size != 3) {
+                return null
+            }
+
+            val contenido = Base64.decode(
+                partes[1],
+                Base64.URL_SAFE or
+                        Base64.NO_WRAP or
+                        Base64.NO_PADDING
+            )
+
+            val datos = JSONObject(
+                String(contenido, Charsets.UTF_8)
+            )
+
+            if (!datos.has("exp")) {
+                return null
+            }
+
+            val segundos = datos.getLong("exp")
+
+            if (
+                segundos <= 0L ||
+                segundos > Long.MAX_VALUE / 1000L
+            ) {
+                return null
+            }
+
+            segundos * 1000L
+
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // ==================================================
+    // RESTAURAR SESION AL ABRIR LA APLICACION
+    // ==================================================
+
+    private fun restaurarSesion() {
 
         val versionInicial = versionSesion
 
         viewModelScope.launch {
 
+            _restaurandoSesion.value = true
+
             try {
 
-                val identificadorGuardado =
-                    sesionPreferences.estudianteId.first()
+                mutexSesion.withLock {
 
-                if (versionInicial == versionSesion) {
+                    val sesion = withContext(
+                        Dispatchers.IO
+                    ) {
+                        sesionSeguraStore.recuperarSesion()
+                    }
 
-                    val estudiante =
-                        identificadorGuardado?.let { id ->
+                    if (
+                        sesion == null ||
+                        versionInicial != versionSesion
+                    ) {
+                        return@withLock
+                    }
 
-                            EstudiantesDemoRepository
-                                .obtenerPorIdentificador(id)
+                    val rolGuardado =
+                        sesion.rol.trim().lowercase()
+
+                    val vencimiento =
+                        vencimientoJwt(sesion.token)
+
+                    if (
+                        rolGuardado !in rolesPermitidos ||
+                        vencimiento == null ||
+                        vencimiento <=
+                        System.currentTimeMillis()
+                    ) {
+
+                        withContext(Dispatchers.IO) {
+                            sesionSeguraStore.cerrarSesion()
                         }
 
+                        return@withLock
+                    }
+
+                    // Consultar al backend para verificar
+                    // que el token siga siendo aceptado.
+                    val respuesta =
+                        AuthRetrofitClient.api
+                            .verificarSesion(
+                                "Bearer ${sesion.token}"
+                            )
+
+                    val perfil = respuesta.datos
+
+                    val rolServidor =
+                        perfil?.rol
+                            ?.trim()
+                            ?.lowercase()
+
+                    val idServidor =
+                        perfil?.identificador
+
+                    if (
+                        !respuesta.ok ||
+                        rolServidor !in rolesPermitidos ||
+                        (
+                                !idServidor.isNullOrBlank() &&
+                                        idServidor != sesion.identificador
+                                )
+                    ) {
+
+                        withContext(Dispatchers.IO) {
+                            sesionSeguraStore.cerrarSesion()
+                        }
+
+                        return@withLock
+                    }
+
+                    if (
+                        versionInicial != versionSesion
+                    ) {
+                        return@withLock
+                    }
+
+                    val nombreActual =
+                        perfil?.nombre
+                            ?.takeIf { it.isNotBlank() }
+                            ?: sesion.nombre
+
+                    val cursoActual =
+                        perfil?.curso ?: sesion.curso
+
+                    val estudiante =
+                        construirEstudiante(
+                            identificador =
+                                sesion.identificador,
+                            nombre = nombreActual,
+                            curso = cursoActual
+                        )
+
+                    // Primero recuperar el JWT para Retrofit.
+                    SesionJwt.guardarToken(
+                        sesion.token
+                    )
+
+                    _tokenJWT.value = sesion.token
+
+                    _rolActual.value = rolServidor
+
                     _estudianteActual.value = estudiante
+
+                    _mensajeError.value = null
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: HttpException) {
+
+                limpiarEstado()
+
+                if (
+                    e.code() == 401 ||
+                    e.code() == 403
+                ) {
+
+                    // El servidor rechazo el token.
+                    withContext(Dispatchers.IO) {
+                        sesionSeguraStore.cerrarSesion()
+                    }
+
+                    _mensajeError.value =
+                        "Tu sesión venció. Inicia sesión nuevamente."
+
+                } else {
+
+                    _mensajeError.value =
+                        "No se pudo verificar la sesión. " +
+                                "Revisa la conexión con el servidor."
                 }
 
             } catch (e: Exception) {
 
+                limpiarEstado()
+
+                // Ante un problema de conexion no se
+                // borra automaticamente el JWT cifrado.
+                // Asi puede reintentarse al abrir la app.
                 _mensajeError.value =
-                    "No se pudo recuperar la sesión guardada."
+                    "No se pudo recuperar la sesión. " +
+                            "Revisa que el servidor ESUCAR esté funcionando."
 
             } finally {
 
@@ -93,20 +341,27 @@ class LoginViewModel(
     }
 
     // ==================================================
-    // INICIAR SESION
+    // INICIAR SESION CON API REST
     // ==================================================
 
-    fun iniciarSesion(
+    suspend fun iniciarSesion(
         identificador: String,
         contrasena: String
     ): Boolean {
+
+        if (
+            _restaurandoSesion.value ||
+            _iniciandoSesion.value
+        ) {
+            return false
+        }
 
         _mensajeError.value = null
 
         if (identificador.isBlank()) {
 
             _mensajeError.value =
-                "Ingresa tu identificador de estudiante."
+                "Ingresa tu identificador."
 
             return false
         }
@@ -119,46 +374,137 @@ class LoginViewModel(
             return false
         }
 
-        val estudiante =
-            EstudiantesDemoRepository.autenticar(
-                identificador = identificador,
-                clave = contrasena
-            )
+        val versionInicial = versionSesion
 
-        if (estudiante == null) {
+        _iniciandoSesion.value = true
 
-            _estudianteActual.value = null
+        return try {
 
-            _mensajeError.value =
-                "Identificador o contraseña incorrectos."
-
-            return false
-        }
-
-        versionSesion++
-
-        _estudianteActual.value = estudiante
-
-        _restaurandoSesion.value = false
-
-        // GUARDAR IDENTIFICADOR, NO CONTRASEÑA
-        viewModelScope.launch {
-
-            try {
-
-                sesionPreferences.guardarSesion(
-                    estudiante.identificador
+            val resultado =
+                authRepository.iniciarSesion(
+                    identificador = identificador,
+                    contrasena = contrasena
                 )
 
-            } catch (e: Exception) {
+            mutexSesion.withLock {
 
-                _mensajeError.value =
-                    "Ingresaste, pero no se pudo guardar " +
-                            "la sesión para el próximo inicio."
+                if (versionInicial != versionSesion) {
+                    return@withLock false
+                }
+
+                when (resultado) {
+
+                    is ResultadoLogin.Exito -> {
+
+                        val usuario = resultado.usuario
+
+                        val rol =
+                            usuario.rol.trim().lowercase()
+
+                        val vencimiento =
+                            vencimientoJwt(resultado.token)
+
+                        if (
+                            rol !in rolesPermitidos ||
+                            vencimiento == null ||
+                            vencimiento <=
+                            System.currentTimeMillis()
+                        ) {
+
+                            limpiarEstado()
+
+                            _mensajeError.value =
+                                "El servidor entregó una sesión inválida."
+
+                            return@withLock false
+                        }
+
+                        val duracionMillis =
+                            resultado.duracionSegundos
+                                .coerceIn(1L, 86400L) *
+                                    1000L
+
+                        val vencimientoFinal = minOf(
+                            vencimiento,
+                            System.currentTimeMillis() +
+                                    duracionMillis
+                        )
+
+                        val sesion = SesionGuardada(
+                            token = resultado.token,
+                            identificador =
+                                usuario.identificador,
+                            nombre = usuario.nombre,
+                            curso = usuario.curso,
+                            rol = rol,
+                            expiraEnMillis =
+                                vencimientoFinal
+                        )
+
+                        // Guardar JWT cifrado antes de
+                        // permitir el ingreso a la app.
+                        withContext(Dispatchers.IO) {
+                            sesionSeguraStore.guardarSesion(
+                                sesion
+                            )
+                        }
+
+                        if (
+                            versionInicial != versionSesion
+                        ) {
+                            return@withLock false
+                        }
+
+                        SesionJwt.guardarToken(
+                            resultado.token
+                        )
+
+                        _tokenJWT.value =
+                            resultado.token
+
+                        _rolActual.value = rol
+
+                        _estudianteActual.value =
+                            construirEstudiante(
+                                identificador =
+                                    usuario.identificador,
+                                nombre = usuario.nombre,
+                                curso = usuario.curso
+                            )
+
+                        _mensajeError.value = null
+
+                        true
+                    }
+
+                    is ResultadoLogin.Error -> {
+
+                        limpiarEstado()
+
+                        _mensajeError.value =
+                            resultado.mensaje
+
+                        false
+                    }
+                }
             }
-        }
 
-        return true
+        } catch (e: CancellationException) {
+            throw e
+
+        } catch (e: Exception) {
+
+            limpiarEstado()
+
+            _mensajeError.value =
+                "Ocurrió un problema al iniciar sesión."
+
+            false
+
+        } finally {
+
+            _iniciandoSesion.value = false
+        }
     }
 
     // ==================================================
@@ -169,39 +515,56 @@ class LoginViewModel(
 
         versionSesion++
 
-        _estudianteActual.value = null
+        limpiarEstado()
 
         _mensajeError.value = null
+        _iniciandoSesion.value = false
 
         viewModelScope.launch {
 
-            try {
+            mutexSesion.withLock {
 
-                sesionPreferences.cerrarSesion()
+                try {
 
-            } catch (e: Exception) {
+                    withContext(Dispatchers.IO) {
+                        sesionSeguraStore.cerrarSesion()
+                    }
 
-                _mensajeError.value =
-                    "No se pudo borrar la sesión guardada."
+                } catch (e: CancellationException) {
+                    throw e
+
+                } catch (e: Exception) {
+
+                    _mensajeError.value =
+                        "No se pudo borrar la sesión guardada."
+                }
             }
         }
     }
 
     // ==================================================
-    // CONSULTAR SESION ACTIVA
+    // CONSULTAR SI LA SESION ESTA ACTIVA
     // ==================================================
 
     fun tieneSesionActiva(): Boolean {
 
-        return _estudianteActual.value != null
+        val token = _tokenJWT.value
+
+        val vencimiento = token?.let {
+            vencimientoJwt(it)
+        }
+
+        return _estudianteActual.value != null &&
+                SesionJwt.tieneToken() &&
+                vencimiento != null &&
+                vencimiento > System.currentTimeMillis()
     }
 
     // ==================================================
-    // LIMPIAR ERRORES
+    // LIMPIAR MENSAJES
     // ==================================================
 
     fun limpiarError() {
-
         _mensajeError.value = null
     }
 }

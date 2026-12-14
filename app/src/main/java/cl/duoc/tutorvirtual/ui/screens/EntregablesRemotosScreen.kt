@@ -1,4 +1,5 @@
 
+
 package cl.duoc.tutorvirtual.ui.screens
 
 import androidx.compose.foundation.layout.*
@@ -7,7 +8,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -18,29 +18,38 @@ import cl.duoc.tutorvirtual.ui.theme.LocalColoresEsucar
 import cl.duoc.tutorvirtual.viewmodel.EntregablesApiViewModel
 
 // ================================================
-// TUTOR VIRTUAL ESUCAR - PLAN B
-//
+// TUTOR VIRTUAL ESUCAR
 // ENTREGABLES REMOTOS
-//
-// API REST + RETROFIT + NODE.JS + SQLITE
+// RETROFIT + NODE.JS + SQLITE + JWT
 // ARQUITECTURA MVVM
-//
-// OPERACIONES:
-// GET    - Consultar
-// POST   - Crear
-// PUT    - Actualizar
-// DELETE - Eliminar
-//
-// Los entregables locales de Room NO se modifican.
 // ================================================
 
 @Composable
 fun EntregablesRemotosScreen(
     modifier: Modifier = Modifier,
+    rolUsuario: String = "estudiante",
     apiViewModel: EntregablesApiViewModel = viewModel()
 ) {
 
     val colores = LocalColoresEsucar.current
+
+    // ============================================
+    // PERMISOS SEGUN EL ROL
+    // ============================================
+
+    val rol = rolUsuario.trim().lowercase()
+
+    val puedeCrear =
+        rol == "estudiante" ||
+                rol == "administrador"
+
+    val puedeEditar =
+        rol == "estudiante" ||
+                rol == "coordinador" ||
+                rol == "administrador"
+
+    val puedeEliminar =
+        rol == "administrador"
 
     // ============================================
     // ESTADOS DEL VIEWMODEL
@@ -62,7 +71,7 @@ fun EntregablesRemotosScreen(
     apiViewModel.mensaje.collectAsState()
 
     // ============================================
-    // ESTADOS DE LOS FORMULARIOS
+    // ESTADOS DE LA PANTALLA
     // ============================================
 
     var mostrarCrear by remember {
@@ -78,7 +87,7 @@ fun EntregablesRemotosScreen(
     }
 
     // ============================================
-    // CARGA INICIAL DESDE EL SERVIDOR
+    // CARGAR DESDE EL SERVIDOR
     // ============================================
 
     LaunchedEffect(apiViewModel) {
@@ -86,8 +95,7 @@ fun EntregablesRemotosScreen(
     }
 
     // ============================================
-    // CERRAR DIALOGOS DESPUES DE UNA OPERACION
-    // EXITOSA
+    // CERRAR DIALOGOS DESPUES DE GUARDAR
     // ============================================
 
     LaunchedEffect(mensaje) {
@@ -106,26 +114,19 @@ fun EntregablesRemotosScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement =
-            Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
-        // ========================================
-        // TITULO
-        // ========================================
 
         Text(
             text = "Entregables del servidor",
-            style =
-                MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = colores.texto
         )
 
         Text(
-            text = "Consulta y administra " +
-                    "entregables mediante Retrofit, " +
-                    "Node.js y SQLite.",
+            text = "Consulta y administra entregables " +
+                    "mediante Retrofit, Node.js y SQLite.",
             color = colores.textoSecundario
         )
 
@@ -133,15 +134,18 @@ fun EntregablesRemotosScreen(
         // CREAR ENTREGABLE
         // ========================================
 
-        Button(
-            onClick = {
-                apiViewModel.limpiarMensajes()
-                mostrarCrear = true
-            },
-            enabled = !guardando,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("+ Crear entregable")
+        if (puedeCrear) {
+
+            Button(
+                onClick = {
+                    apiViewModel.limpiarMensajes()
+                    mostrarCrear = true
+                },
+                enabled = !guardando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("+ Crear entregable")
+            }
         }
 
         // ========================================
@@ -163,6 +167,7 @@ fun EntregablesRemotosScreen(
         // ========================================
 
         if (cargando || guardando) {
+
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth()
             )
@@ -173,18 +178,19 @@ fun EntregablesRemotosScreen(
         // ========================================
 
         if (error != null) {
+
             Text(
                 text = error ?: "",
-                color =
-                    MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.error
             )
         }
 
         // ========================================
-        // OPERACION EXITOSA
+        // MENSAJE DE EXITO
         // ========================================
 
         if (mensaje != null) {
+
             Text(
                 text = mensaje ?: "",
                 color = colores.texto,
@@ -201,6 +207,7 @@ fun EntregablesRemotosScreen(
             error == null &&
             entregables.isEmpty()
         ) {
+
             Text(
                 text = "Todavía no hay entregables " +
                         "registrados en el servidor.",
@@ -216,23 +223,18 @@ fun EntregablesRemotosScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            verticalArrangement =
-                Arrangement.spacedBy(12.dp),
-            contentPadding =
-                PaddingValues(bottom = 16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
         ) {
 
             items(
                 items = entregables,
-                key = { entregable ->
-                    entregable.id
-                }
+                key = { entregable -> entregable.id }
             ) { entregable ->
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape =
-                        RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = colores.tarjeta
                     )
@@ -250,8 +252,7 @@ fun EntregablesRemotosScreen(
                             text = entregable.titulo,
                             fontWeight = FontWeight.Bold,
                             color = colores.texto,
-                            style = MaterialTheme
-                                .typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium
                         )
 
                         Text(
@@ -260,20 +261,17 @@ fun EntregablesRemotosScreen(
                         )
 
                         Text(
-                            text = "Etapa: " +
-                                    entregable.etapa_id,
+                            text = "Etapa: ${entregable.etapa_id}",
                             color = colores.texto
                         )
 
                         Text(
-                            text = "Estado: " +
-                                    entregable.estado,
+                            text = "Estado: ${entregable.estado}",
                             color = colores.texto
                         )
 
                         Text(
-                            text = "ID del servidor: " +
-                                    entregable.id,
+                            text = "ID del servidor: ${entregable.id}",
                             color = colores.textoSecundario
                         )
 
@@ -282,41 +280,44 @@ fun EntregablesRemotosScreen(
                         )
 
                         // ============================
-                        // BOTON EDITAR
+                        // EDITAR SEGUN PERMISOS
                         // ============================
 
-                        OutlinedButton(
-                            onClick = {
-                                apiViewModel.limpiarMensajes()
-                                entregableEditar =
-                                    entregable
-                            },
-                            enabled = !guardando,
-                            modifier =
-                                Modifier.fillMaxWidth()
-                        ) {
-                            Text("Editar entregable")
+                        if (puedeEditar) {
+
+                            OutlinedButton(
+                                onClick = {
+                                    apiViewModel.limpiarMensajes()
+                                    entregableEditar = entregable
+                                },
+                                enabled = !guardando,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Editar entregable")
+                            }
                         }
 
                         // ============================
-                        // BOTON ELIMINAR
+                        // ELIMINAR SOLO ADMINISTRADOR
                         // ============================
 
-                        OutlinedButton(
-                            onClick = {
-                                apiViewModel.limpiarMensajes()
-                                entregableEliminar =
-                                    entregable
-                            },
-                            enabled = !guardando,
-                            modifier =
-                                Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                "Eliminar entregable",
-                                color = MaterialTheme
-                                    .colorScheme.error
-                            )
+                        if (puedeEliminar) {
+
+                            OutlinedButton(
+                                onClick = {
+                                    apiViewModel.limpiarMensajes()
+                                    entregableEliminar = entregable
+                                },
+                                enabled = !guardando,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+
+                                Text(
+                                    text = "Eliminar entregable",
+                                    color = MaterialTheme
+                                        .colorScheme.error
+                                )
+                            }
                         }
                     }
                 }
@@ -328,7 +329,7 @@ fun EntregablesRemotosScreen(
     // FORMULARIO CREAR
     // ================================================
 
-    if (mostrarCrear) {
+    if (mostrarCrear && puedeCrear) {
 
         DialogoCrearEntregableRemoto(
             guardando = guardando,
@@ -339,10 +340,7 @@ fun EntregablesRemotosScreen(
                     apiViewModel.limpiarMensajes()
                 }
             },
-            onGuardar = {
-                    etapaId,
-                    titulo,
-                    descripcion ->
+            onGuardar = { etapaId, titulo, descripcion ->
 
                 apiViewModel.crearEntregable(
                     etapaId = etapaId,
@@ -357,119 +355,125 @@ fun EntregablesRemotosScreen(
     // FORMULARIO EDITAR
     // ================================================
 
-    entregableEditar?.let { entregable ->
+    if (puedeEditar) {
 
-        DialogoEditarEntregableRemoto(
-            entregable = entregable,
-            guardando = guardando,
-            error = error,
-            onCancelar = {
-                if (!guardando) {
-                    entregableEditar = null
-                    apiViewModel.limpiarMensajes()
+        entregableEditar?.let { entregable ->
+
+            DialogoEditarEntregableRemoto(
+                entregable = entregable,
+                guardando = guardando,
+                error = error,
+                onCancelar = {
+                    if (!guardando) {
+                        entregableEditar = null
+                        apiViewModel.limpiarMensajes()
+                    }
+                },
+                onGuardar = { titulo, descripcion ->
+
+                    apiViewModel.actualizarEntregable(
+                        id = entregable.id,
+                        titulo = titulo,
+                        descripcion = descripcion,
+                        estado = entregable.estado
+                    )
                 }
-            },
-            onGuardar = {
-                    titulo,
-                    descripcion ->
-
-                apiViewModel.actualizarEntregable(
-                    id = entregable.id,
-                    titulo = titulo,
-                    descripcion = descripcion,
-                    estado = entregable.estado
-                )
-            }
-        )
+            )
+        }
     }
 
     // ================================================
-    // CONFIRMAR ELIMINACION
+    // CONFIRMACION DE ELIMINACION
     // ================================================
 
-    entregableEliminar?.let { entregable ->
+    if (puedeEliminar) {
 
-        AlertDialog(
-            onDismissRequest = {
-                if (!guardando) {
-                    entregableEliminar = null
-                    apiViewModel.limpiarMensajes()
-                }
-            },
-            title = {
-                Text("Eliminar entregable")
-            },
-            text = {
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(8.dp)
-                ) {
+        entregableEliminar?.let { entregable ->
 
-                    Text(
-                        "¿Deseas eliminar este " +
-                                "entregable del servidor?"
-                    )
+            AlertDialog(
+                onDismissRequest = {
+                    if (!guardando) {
+                        entregableEliminar = null
+                        apiViewModel.limpiarMensajes()
+                    }
+                },
+                title = {
+                    Text("Eliminar entregable")
+                },
+                text = {
 
-                    Text(
-                        entregable.titulo,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
 
-                    Text(
-                        "Esta acción eliminará el " +
-                                "registro de SQLite del " +
-                                "servidor y no se puede deshacer."
-                    )
-
-                    if (error != null) {
                         Text(
-                            text = error ?: "",
+                            "¿Deseas eliminar este " +
+                                    "entregable del servidor?"
+                        )
+
+                        Text(
+                            text = entregable.titulo,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            "Esta acción eliminará el registro " +
+                                    "de SQLite del servidor y " +
+                                    "no se puede deshacer."
+                        )
+
+                        if (error != null) {
+
+                            Text(
+                                text = error ?: "",
+                                color = MaterialTheme
+                                    .colorScheme.error
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+
+                    TextButton(
+                        enabled = !guardando,
+                        onClick = {
+                            apiViewModel.eliminarEntregable(
+                                entregable.id
+                            )
+                        }
+                    ) {
+
+                        Text(
+                            text = if (guardando) {
+                                "Eliminando..."
+                            } else {
+                                "Sí, eliminar"
+                            },
                             color = MaterialTheme
                                 .colorScheme.error
                         )
                     }
-                }
-            },
-            confirmButton = {
+                },
+                dismissButton = {
 
-                TextButton(
-                    enabled = !guardando,
-                    onClick = {
-                        apiViewModel.eliminarEntregable(
-                            entregable.id
-                        )
+                    TextButton(
+                        enabled = !guardando,
+                        onClick = {
+                            entregableEliminar = null
+                            apiViewModel.limpiarMensajes()
+                        }
+                    ) {
+                        Text("Cancelar")
                     }
-                ) {
-
-                    Text(
-                        if (guardando) {
-                            "Eliminando..."
-                        } else {
-                            "Sí, eliminar"
-                        },
-                        color = MaterialTheme
-                            .colorScheme.error
-                    )
                 }
-            },
-            dismissButton = {
-
-                TextButton(
-                    enabled = !guardando,
-                    onClick = {
-                        entregableEliminar = null
-                        apiViewModel.limpiarMensajes()
-                    }
-                ) {
-                    Text("Cancelar")
-                }
-            }
-        )
+            )
+        }
     }
 }
 
 // ================================================
-// DIALOGO PARA CREAR ENTREGABLE
+// DIALOGO CREAR ENTREGABLE
 // ================================================
 
 @Composable
@@ -497,6 +501,7 @@ private fun DialogoCrearEntregableRemoto(
     }
 
     val tituloValido = titulo.isNotBlank()
+
     val descripcionValida =
         descripcion.isNotBlank()
 
@@ -506,11 +511,9 @@ private fun DialogoCrearEntregableRemoto(
                 onCancelar()
             }
         },
-
         title = {
             Text("Nuevo entregable")
         },
-
         text = {
 
             Column(
@@ -582,38 +585,35 @@ private fun DialogoCrearEntregableRemoto(
                     maxLines = 4,
                     enabled = !guardando,
                     isError =
-                        mostrarErrores &&
-                                !descripcionValida
+                        mostrarErrores && !descripcionValida
                 )
 
                 Text(
-                    "El estado inicial será: pendiente",
-                    style =
-                        MaterialTheme.typography.bodySmall
+                    text = "El estado inicial será: pendiente",
+                    style = MaterialTheme.typography.bodySmall
                 )
 
                 if (
                     mostrarErrores &&
                     (!tituloValido || !descripcionValida)
                 ) {
+
                     Text(
-                        "Debes completar el título " +
+                        text = "Debes completar el título " +
                                 "y la descripción.",
-                        color = MaterialTheme
-                            .colorScheme.error
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
 
                 if (error != null) {
+
                     Text(
-                        error,
-                        color = MaterialTheme
-                            .colorScheme.error
+                        text = error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
         },
-
         confirmButton = {
 
             TextButton(
@@ -622,10 +622,7 @@ private fun DialogoCrearEntregableRemoto(
 
                     mostrarErrores = true
 
-                    if (
-                        tituloValido &&
-                        descripcionValida
-                    ) {
+                    if (tituloValido && descripcionValida) {
 
                         onGuardar(
                             etapaSeleccionada,
@@ -635,6 +632,7 @@ private fun DialogoCrearEntregableRemoto(
                     }
                 }
             ) {
+
                 Text(
                     if (guardando) {
                         "Guardando..."
@@ -644,7 +642,6 @@ private fun DialogoCrearEntregableRemoto(
                 )
             }
         },
-
         dismissButton = {
 
             TextButton(
@@ -658,7 +655,7 @@ private fun DialogoCrearEntregableRemoto(
 }
 
 // ================================================
-// DIALOGO PARA EDITAR ENTREGABLE
+// DIALOGO EDITAR ENTREGABLE
 // ================================================
 
 @Composable
@@ -683,6 +680,7 @@ private fun DialogoEditarEntregableRemoto(
     }
 
     val tituloValido = titulo.isNotBlank()
+
     val descripcionValida =
         descripcion.isNotBlank()
 
@@ -692,11 +690,9 @@ private fun DialogoEditarEntregableRemoto(
                 onCancelar()
             }
         },
-
         title = {
             Text("Editar entregable")
         },
-
         text = {
 
             Column(
@@ -705,11 +701,11 @@ private fun DialogoEditarEntregableRemoto(
             ) {
 
                 Text(
-                    "ID del servidor: ${entregable.id}"
+                    text = "ID del servidor: ${entregable.id}"
                 )
 
                 Text(
-                    "Etapa: ${entregable.etapa_id}"
+                    text = "Etapa: ${entregable.etapa_id}"
                 )
 
                 OutlinedTextField(
@@ -740,38 +736,35 @@ private fun DialogoEditarEntregableRemoto(
                     maxLines = 4,
                     enabled = !guardando,
                     isError =
-                        mostrarErrores &&
-                                !descripcionValida
+                        mostrarErrores && !descripcionValida
                 )
 
                 Text(
-                    "Estado actual: ${entregable.estado}",
-                    style =
-                        MaterialTheme.typography.bodySmall
+                    text = "Estado actual: ${entregable.estado}",
+                    style = MaterialTheme.typography.bodySmall
                 )
 
                 if (
                     mostrarErrores &&
                     (!tituloValido || !descripcionValida)
                 ) {
+
                     Text(
-                        "El título y la descripción " +
+                        text = "El título y la descripción " +
                                 "son obligatorios.",
-                        color = MaterialTheme
-                            .colorScheme.error
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
 
                 if (error != null) {
+
                     Text(
-                        error,
-                        color = MaterialTheme
-                            .colorScheme.error
+                        text = error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
         },
-
         confirmButton = {
 
             TextButton(
@@ -780,10 +773,7 @@ private fun DialogoEditarEntregableRemoto(
 
                     mostrarErrores = true
 
-                    if (
-                        tituloValido &&
-                        descripcionValida
-                    ) {
+                    if (tituloValido && descripcionValida) {
 
                         onGuardar(
                             titulo.trim(),
@@ -792,6 +782,7 @@ private fun DialogoEditarEntregableRemoto(
                     }
                 }
             ) {
+
                 Text(
                     if (guardando) {
                         "Guardando..."
@@ -801,7 +792,6 @@ private fun DialogoEditarEntregableRemoto(
                 )
             }
         },
-
         dismissButton = {
 
             TextButton(

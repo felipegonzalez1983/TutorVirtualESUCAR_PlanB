@@ -1,106 +1,159 @@
-# Tutor Virtual ESUCAR
+﻿# Tutor Virtual ESUCAR — SIVAGON Software
 
-App Android para llevar el orden del trabajo de título en la Escuela de Suboficiales (ESUCAR): etapas, entregables, fechas del calendario y evidencias, todo en un solo lugar.
+Proyecto académico de Desarrollo de Aplicaciones Móviles (DSY1105), DUOC UC.
+Profesor: Juan Azócar M.
 
-Es el proyecto de la **Evaluación Parcial 2** de **DESARROLLO DE APLICACIONES MOVILES_002V (DSY1105)**, DUOC UC. Profesor: Juan Azocar.
+> Prototipo educativo. No es una aplicación oficial de Carabineros de Chile ni de la Escuela de Suboficiales.
 
-> Es un prototipo académico. No es una aplicación oficial de Carabineros de Chile ni de ESUCAR, y las cuentas de acceso son de prueba.
+## Equipo
 
-## Equipo Sivagon
+- Felipe González
+- Yanina Silva
+- Vicente Valenzuela
 
-| Integrante | En qué trabajó |
+## Objetivo
+
+Apoyar el seguimiento del trabajo de título de estudiantes de ESUCAR mediante etapas, entregables, calendario, evidencias y herramientas de consulta académica.
+
+## Tecnologías
+
+### Aplicación Android
+
+- Kotlin
+- Jetpack Compose y Material Design 3
+- Arquitectura MVVM
+- Room / SQLite
+- DataStore
+- Retrofit
+- Android Keystore para protección de sesiones
+
+### Backend
+
+- Node.js y Express
+- SQLite
+- API REST
+- Autenticación mediante JWT
+- Contraseñas protegidas mediante bcrypt
+- Control de acceso según rol
+
+### API externa
+
+- Open-Meteo: información meteorológica mostrada en la aplicación.
+
+## Arquitectura MVVM
+
+- Model: representa los datos de la aplicación.
+- View: pantallas y componentes desarrollados con Jetpack Compose.
+- ViewModel: administra el estado y la lógica de presentación.
+- Repository: organiza el acceso a datos locales y remotos.
+
+La separación de responsabilidades facilita el mantenimiento y las pruebas.
+
+## Funcionalidades
+
+- Inicio de sesión y cierre de sesión.
+- Recuperación de sesiones vigentes.
+- Consulta de etapas y entregables.
+- Formularios y gestión de entregables.
+- Almacenamiento local con Room y DataStore.
+- Consumo de servicios REST con Retrofit.
+- Consulta de información meteorológica.
+- Cámara, selección de documentos PDF y ubicación GPS.
+- Herramientas de accesibilidad, navegación y notificaciones.
+
+## Roles
+
+| Rol | Entregables remotos |
 |---|---|
-| Felipe González | Base del proyecto, arquitectura, Room y recursos nativos |
-| Vicente Valenzuela | Pruebas, documentación y apoyo en el desarrollo |
-| Yanina Silva | Diseño de la interfaz, integración y contenidos |
+| Estudiante | Consultar, crear y editar los propios |
+| Docente | Consultar |
+| Coordinador | Consultar y editar |
+| Administrador | Crear, consultar, editar y eliminar |
 
-## De qué trata
+Las restricciones se comprueban también en el backend; no dependen únicamente de ocultar botones.
 
-Los estudiantes de ESUCAR tienen que cumplir etapas y entregas de Trabajo de Título I y II, y 
-la información está repartida en programas, calendarios y guías en PDF o Word. La app junta 
-todo eso: explica cada etapa, muestra los hitos del calendario 2026, responde dudas 
-frecuentes y deja registrar los avances con sus evidencias.
+## Endpoints del backend
 
-## Qué se puede hacer en la app
+| Método | Ruta | Función |
+|---|---|---|
+| GET | /api/salud | Comprobar el funcionamiento de la API |
+| POST | /api/auth/login | Iniciar sesión |
+| GET | /api/entregables | Consultar entregables |
+| POST | /api/entregables | Crear entregables |
+| PUT | /api/entregables/:id | Modificar entregables |
+| DELETE | /api/entregables/:id | Eliminar entregables |
+| GET | /api/seguridad/mi-perfil | Verificar usuario autenticado |
+| GET | /api/seguridad/solo-administradores | Probar autorización administrativa |
 
-**Inicio y navegación**
-- Pantalla de inicio con el avance general y accesos rápidos.
-- Barra inferior con Inicio, Etapas, Progreso y Más.
-- Transiciones suaves entre pantallas y barra de progreso animada.
+Las operaciones protegidas utilizan tokens JWT y validaciones de permisos.
 
-**Etapas del trabajo**
-- Las 5 etapas con objetivo, actividades y formato de entrega.
-- Guía paso a paso para cada etapa.
-- Estado de cada etapa (por iniciar, en progreso, completado).
+## Ejecución del backend
 
-**Entregables y formularios**
-- Registrar avances con título, descripción, fecha y estado.
-- Cada campo tiene ícono, mensaje de error y confirmación cuando está bien.
-- Las reglas de validación están en `ValidacionEntregable`, separadas de las pantallas.
-- Listado de entregables y cambio de estado.
+Se requiere Node.js con las dependencias indicadas en backend/package.json.
 
-**Información de apoyo**
-- Hitos y fechas del calendario académico 2026, con recordatorios.
-- Preguntas frecuentes por capítulo de la guía metodológica.
-- Pautas y rúbricas, y novedades académicas.
-- Modo de accesibilidad con alto contraste.
+Desde la carpeta backend:
 
-**Recursos nativos del teléfono**
-- **Biometría:** verificación con huella o rostro en la sección Seguridad biométrica (Más).
-- **Cámara:** fotos como evidencia.
-- **Selector de documentos:** adjuntar PDF.
-- **GPS:** guarda la ubicación del trabajo de campo y la abre en el mapa.
-- **Notificaciones:** recordatorios de hitos.
+    npm ci
+    node index.js
 
-## Cómo está organizado
+Para ejecutar el prototipo, se debe configurar localmente el entorno del backend sin publicar contraseñas ni secretos en GitHub.
 
-Usamos MVVM. Dentro de `app/src/main/java/cl/duoc/tutorvirtual`:
+## Ejecución de Android
 
-```
-data/           Room, DataStore, repositorios, ubicación y biometría
-model/          Modelos de datos
-viewmodel/      Estado de las pantallas y reglas de validación
-navigation/     Inicio de sesión y paso a la app
-notifications/  Recordatorios
-ui/             Pantallas con Jetpack Compose y tema
-MainActivity.kt
-```
+1. Clonar este repositorio.
+2. Abrir la carpeta del proyecto en Android Studio.
+3. Sincronizar Gradle.
+4. Revisar la URL del backend en la configuración de Retrofit.
+5. Conectar un dispositivo Android compatible o iniciar un emulador.
+6. Ejecutar la aplicación desde Android Studio.
 
-**Datos guardados en el teléfono**
-- Room (versión 2): etapas, entregables y evidencias.
-- DataStore: sesión, estado de las etapas, accesibilidad y ubicación.
+En las pruebas realizadas se utilizó el backend local en:
 
-## Para ejecutarla
+    http://192.168.100.2:3000/
 
-Necesitas Android Studio reciente con JDK 17 (el que trae por defecto), y un emulador o celular con Android 7.0 (API 24) o superior.
+Esta dirección corresponde a una red de desarrollo y puede cambiar en otro computador. El servidor y el dispositivo deben tener conectividad entre sí.
 
-1. Clona el repositorio:
-   ```
-   git clone https://github.com/felipegonzalez1983/TutorVirtualESUCAR_PlanB.git
-   ```
-2. Abre la carpeta en Android Studio y espera a que termine la sincronización de Gradle.
-3. Elige un emulador o conecta un celular con la depuración USB activada.
-4. Presiona **Run** (el botón verde).
-5. Ingresa con una cuenta de prueba:
+## Pruebas
 
-   | Identificador | Contraseña |
-   |---|---|
-   | DEMO-001 | Demo2026! |
-   | DEMO-002 | Demo2026! |
-   | DEMO-003 | Demo2026! |
+Se realizaron pruebas funcionales de la aplicación Android en una tablet Samsung.
 
-6. Acepta los permisos de cámara, ubicación y notificaciones cuando los pida.
+Se registraron tres pruebas automatizadas del backend mediante node:test:
 
-Si usas el emulador, para probar el GPS hay que fijar una ubicación en *Extended controls → Location*. La biometría necesita tener una huella o PIN configurado en el emulador.
+1. La API responde correctamente.
+2. Se rechazan solicitudes protegidas sin JWT.
+3. Se rechazan tokens JWT inválidos.
 
-Las novedades se leen desde `contenido/actualizaciones.json` del repositorio, así que esa pantalla necesita internet. Si no hay conexión, muestra lo último que se descargó.
+Resultado documentado: 3 pruebas aprobadas, 0 fallidas.
 
-## Cómo trabajamos
+También se documentó una prueba HTTP 403, en la cual un estudiante autenticado intentó acceder a una ruta exclusiva del administrador.
 
-- Código en GitHub, con commits por cada funcionalidad.
-- Tareas y reparto del trabajo en Trello: [enlace al tablero]
+Estas pruebas del backend no acreditan por sí solas la cobertura de pruebas unitarias de la lógica Android.
 
-## Cosas pendientes
+### Ejecutar pruebas del backend
 
-- Los criterios de las rúbricas son de ejemplo, no los oficiales de cada entrega.
-- Las fechas de entrega de cada etapa dependen del calendario de la escuela.
+Desde la carpeta backend:
+
+    node --test esucar.test.js
+
+## APK Release
+
+Archivo de distribución:
+
+    entrega_final/SIVAGON_TutorVirtualESUCAR_Release.apk
+
+La APK fue generada y firmada digitalmente. Se verificó su firma mediante Android SDK apksigner, utilizando APK Signature Scheme v2.
+
+La clave privada de firma se conserva fuera del repositorio público. No se publican contraseñas ni archivos privados de firma.
+
+La instalación de esta versión Release en un segundo dispositivo Galaxy A13 quedó pendiente debido a un bloqueo de Google Play Protect. Las pruebas funcionales documentadas en la tablet Samsung corresponden a la versión de desarrollo.
+
+## Control de versiones
+
+El proyecto utiliza Git y GitHub para registrar los avances del código.
+
+Repositorio:
+https://github.com/felipegonzalez1983/TutorVirtualESUCAR_PlanB
+
+## Estado del proyecto
+
+Prototipo académico destinado a demostración y evaluación. La conexión al backend depende del entorno de red configurado y no corresponde a un servicio de producción publicado en Internet.

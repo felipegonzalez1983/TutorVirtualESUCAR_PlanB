@@ -1,3 +1,4 @@
+
 package cl.duoc.tutorvirtual.navigation
 
 import androidx.compose.foundation.background
@@ -20,17 +21,17 @@ import cl.duoc.tutorvirtual.viewmodel.LoginViewModel
 import kotlinx.coroutines.launch
 
 // ======================================================
-// TUTOR VIRTUAL ESUCAR - NAVEGACION PRINCIPAL
+// TUTOR VIRTUAL ESUCAR
+// NAVEGACION PRINCIPAL
 //
-// Login estudiantil
-// Sesion persistente con DataStore
+// Login remoto con API REST y JWT
+// Roles: estudiante, docente, coordinador, administrador
 // Room + SQLite
 // CRUD de entregables
 // Diagnostico biometrico
 // Camara academica
-// Selector PDF
-// Adjuntar PDF a un entregable
-// Ubicacion GPS del trabajo de campo
+// Selector y adjuntos PDF
+// Ubicacion GPS
 // ======================================================
 
 @Composable
@@ -43,7 +44,7 @@ fun AppNavigation(
     val altoContraste = colores.fondo == Color.Black
 
     // ==============================================
-    // AUTENTICACION ESTUDIANTIL
+    // ESTADOS DE AUTENTICACION
     // ==============================================
 
     val estudianteActual by
@@ -52,6 +53,16 @@ fun AppNavigation(
     val restaurandoSesion by
     loginViewModel.restaurandoSesion.collectAsState()
 
+    val iniciandoSesion by
+    loginViewModel.iniciandoSesion.collectAsState()
+
+    // ==============================================
+    // ROL REAL RECIBIDO DESDE NODE.JS
+    // ==============================================
+
+    val rolActual by
+    loginViewModel.rolActual.collectAsState()
+
     val mensajeLoginHost = remember {
         SnackbarHostState()
     }
@@ -59,7 +70,7 @@ fun AppNavigation(
     val scope = rememberCoroutineScope()
 
     // ==============================================
-    // RECUPERAR SESION DE DATASTORE
+    // PREPARAR SESION
     // ==============================================
 
     if (restaurandoSesion) {
@@ -68,16 +79,15 @@ fun AppNavigation(
             modifier = modifier
                 .fillMaxSize()
                 .background(colores.fondo),
-
             contentAlignment = Alignment.Center
         ) {
 
             Column(
                 modifier = Modifier.padding(24.dp),
-
-                horizontalAlignment = Alignment.CenterHorizontally,
-
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                horizontalAlignment =
+                    Alignment.CenterHorizontally,
+                verticalArrangement =
+                    Arrangement.spacedBy(20.dp)
             ) {
 
                 CircularProgressIndicator(
@@ -96,7 +106,7 @@ fun AppNavigation(
                 )
 
                 Text(
-                    text = "Verificando sesión estudiantil...",
+                    text = "Preparando inicio de sesión seguro...",
                     color = colores.textoSecundario,
                     fontSize = 14.sp
                 )
@@ -121,34 +131,79 @@ fun AppNavigation(
             LoginScreen(
                 modifier = Modifier.fillMaxSize(),
 
-                onIniciarSesion = { identificador, contrasena ->
+                onIniciarSesion = {
+                        identificador,
+                        contrasena ->
 
-                    val ingresoCorrecto =
-                        loginViewModel.iniciarSesion(
-                            identificador = identificador,
-                            contrasena = contrasena
-                        )
-
-                    if (ingresoCorrecto) {
-
-                        loginViewModel.limpiarError()
-
-                    } else {
-
-                        val mensaje =
-                            loginViewModel.mensajeError.value
-                                ?: "No se pudo iniciar sesión."
+                    if (!loginViewModel.iniciandoSesion.value) {
 
                         scope.launch {
 
-                            mensajeLoginHost.showSnackbar(
-                                message = mensaje,
-                                duration = SnackbarDuration.Short
-                            )
+                            val ingresoCorrecto =
+                                loginViewModel.iniciarSesion(
+                                    identificador = identificador,
+                                    contrasena = contrasena
+                                )
+
+                            if (ingresoCorrecto) {
+
+                                loginViewModel.limpiarError()
+
+                            } else {
+
+                                val mensaje =
+                                    loginViewModel.mensajeError.value
+                                        ?: "No se pudo iniciar sesión."
+
+                                mensajeLoginHost.showSnackbar(
+                                    message = mensaje,
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
                         }
                     }
                 }
             )
+
+            // ======================================
+            // INDICADOR DURANTE EL LOGIN
+            // ======================================
+
+            if (iniciandoSesion) {
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Color.Black.copy(alpha = 0.45f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+
+                    Column(
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally,
+                        verticalArrangement =
+                            Arrangement.spacedBy(16.dp)
+                    ) {
+
+                        CircularProgressIndicator(
+                            color = Color.White
+                        )
+
+                        Text(
+                            text = "Verificando credenciales...",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            // ======================================
+            // MENSAJES DEL LOGIN
+            // ======================================
 
             SnackbarHost(
                 hostState = mensajeLoginHost,
@@ -180,13 +235,76 @@ fun AppNavigation(
     }
 
     // ==============================================
-    // ESTUDIANTE AUTENTICADO
+    // VALIDAR EL ROL DEL USUARIO AUTENTICADO
+    // ==============================================
+
+    val rolUsuario = rolActual
+        ?.trim()
+        ?.lowercase()
+
+    val rolesPermitidos = setOf(
+        "estudiante",
+        "docente",
+        "coordinador",
+        "administrador"
+    )
+
+    if (rolUsuario == null ||
+        rolUsuario !in rolesPermitidos
+    ) {
+
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(colores.fondo),
+            contentAlignment = Alignment.Center
+        ) {
+
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment =
+                    Alignment.CenterHorizontally,
+                verticalArrangement =
+                    Arrangement.spacedBy(16.dp)
+            ) {
+
+                Text(
+                    text = "No se pudo validar el rol del usuario.",
+                    color = colores.texto,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Button(
+                    onClick = {
+                        loginViewModel.cerrarSesion()
+                    }
+                ) {
+                    Text("Volver al inicio de sesión")
+                }
+            }
+        }
+
+        return
+    }
+
+    // ==============================================
+    // USUARIO AUTENTICADO CON JWT
+    // ENVIAR ROL REAL A TUTOR VIRTUAL
     // ==============================================
 
     TutorVirtualApp(
-        nombreEstudiante = estudianteActual?.nombre ?: "Estudiante",
-        cursoEstudiante = estudianteActual?.curso ?: "",
-        onCerrarSesion = { loginViewModel.cerrarSesion() },
+        nombreEstudiante =
+            estudianteActual?.nombre ?: "Usuario",
+
+        cursoEstudiante =
+            estudianteActual?.curso ?: "",
+
+        rolUsuario = rolUsuario,
+
+        onCerrarSesion = {
+            loginViewModel.cerrarSesion()
+        },
+
         modifier = modifier
     )
 }

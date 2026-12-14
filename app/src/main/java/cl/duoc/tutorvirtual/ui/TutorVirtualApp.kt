@@ -47,6 +47,7 @@ import cl.duoc.tutorvirtual.ui.screens.AdjuntarEvidenciaScreen
 import cl.duoc.tutorvirtual.ui.screens.DiagnosticoBiometriaScreen
 import cl.duoc.tutorvirtual.ui.screens.EntregablesScreen
 import cl.duoc.tutorvirtual.ui.screens.EntregablesRemotosScreen
+import cl.duoc.tutorvirtual.ui.screens.ClimaScreen
 import cl.duoc.tutorvirtual.ui.screens.EvidenciaCamaraScreen
 import cl.duoc.tutorvirtual.ui.screens.FaqScreen
 import cl.duoc.tutorvirtual.ui.screens.GuiaPasoScreen
@@ -154,6 +155,7 @@ private enum class Seccion {
     PREGUNTAS,
     ENTREGABLES,
     ENTREGABLES_REMOTOS,
+    CLIMA,
     REGISTRO,
     NOVEDADES,
     ACCESIBILIDAD,
@@ -171,6 +173,7 @@ private val seccionesMas = listOf(
     Seccion.PREGUNTAS,
     Seccion.ENTREGABLES,
     Seccion.ENTREGABLES_REMOTOS,
+    Seccion.CLIMA,
     Seccion.REGISTRO,
     Seccion.NOVEDADES,
     Seccion.ACCESIBILIDAD,
@@ -202,7 +205,8 @@ fun TutorVirtualApp(
     nombreEstudiante: String,
     cursoEstudiante: String,
     onCerrarSesion: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    rolUsuario: String = "estudiante"
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -621,6 +625,9 @@ fun TutorVirtualApp(
                             seccion =
                                 Seccion.ENTREGABLES_REMOTOS.name
                         },
+                        onClima = {
+                            seccion = Seccion.CLIMA.name
+                        },
                         onNovedades = {
                             seccion = Seccion.NOVEDADES.name
                         },
@@ -674,8 +681,13 @@ fun TutorVirtualApp(
                     // NUEVA PANTALLA DE API REST
                     Seccion.ENTREGABLES_REMOTOS ->
                         EntregablesRemotosScreen(
-                            modifier = pantallaPropia
+                            modifier = pantallaPropia,
+                            rolUsuario = rolUsuario
                         )
+
+                    Seccion.CLIMA -> ClimaScreen(
+                        modifier = pantallaPropia
+                    )
 
                     Seccion.REGISTRO -> RegistroEntregableScreen(
                         modifier = pantallaPropia,
@@ -1773,6 +1785,7 @@ private fun MasContent(
     onPreguntas: () -> Unit,
     onEntregables: () -> Unit,
     onEntregablesRemotos: () -> Unit,
+    onClima: () -> Unit,
     onNovedades: () -> Unit,
     onAccesibilidad: () -> Unit,
     onBiometria: () -> Unit,
@@ -1942,6 +1955,22 @@ private fun MasContent(
                 Spacer(
                     Modifier.weight(1f)
                 )
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.spacedBy(12.dp)
+            ) {
+                Acceso(
+                    "Clima\nESUCAR",
+                    Icons.Default.Cloud,
+                    Modifier.weight(1f)
+                ) {
+                    onClima()
+                }
+
+                Spacer(Modifier.weight(1f))
             }
 
             SeccionCard(

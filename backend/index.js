@@ -21,6 +21,9 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const db = require("./database");
+const authRouter = require("./auth");
+const seguridadRouter = require("./seguridadRoutes");
+const { autenticarToken, permitirRoles } = require("./authMiddleware");
 
 const app = express();
 
@@ -131,6 +134,37 @@ app.get("/api/salud", (req, res) => {
 });
 
 // ==========================================
+// SEGURIDAD DE ENTREGABLES
+// Autenticacion obligatoria en todas las rutas.
+// ==========================================
+
+app.use("/api/auth", authRouter);
+app.use("/api/seguridad", seguridadRouter);
+
+app.use("/api/entregables", autenticarToken);
+
+function puedeLeerEntregable(usuario, entregable) {
+    if (usuario.rol === "estudiante") {
+        return entregable.usuario_id === usuario.id;
+    }
+    return ["docente", "coordinador", "administrador"].includes(usuario.rol);
+}
+
+function puedeEditarEntregable(usuario, entregable) {
+    if (usuario.rol === "estudiante") {
+        return entregable.usuario_id === usuario.id;
+    }
+    return ["coordinador", "administrador"].includes(usuario.rol);
+}
+
+function accesoDenegado(res) {
+    return res.status(403).json({
+        ok: false,
+        mensaje: "No tienes permiso para esta operacion"
+    });
+}
+
+// ==========================================
 // GET - LISTAR ENTREGABLES
 // ==========================================
 
@@ -157,16 +191,18 @@ app.get("/api/entregables", (req, res) => {
                 SELECT *
                 FROM entregables
                 WHERE etapa_id = ?
+                  AND (? <> 'estudiante' OR usuario_id = ?)
                 ORDER BY id DESC
-            `).all(etapa);
+            `).all(etapa, req.usuario.rol, req.usuario.id);
 
         } else {
 
             entregables = db.prepare(`
                 SELECT *
                 FROM entregables
+                WHERE (? <> 'estudiante' OR usuario_id = ?)
                 ORDER BY id DESC
-            `).all();
+            `).all(req.usuario.rol, req.usuario.id);
 
         }
 
@@ -219,6 +255,10 @@ app.get("/api/entregables/:id", (req, res) => {
             });
         }
 
+        if (!puedeLeerEntregable(req.usuario, entregable)) {
+            return accesoDenegado(res);
+        }
+
         res.json({
             ok: true,
             datos: entregable
@@ -241,67 +281,77 @@ app.get("/api/entregables/:id", (req, res) => {
 // POST - CREAR ENTREGABLE
 // ==========================================
 
-app.post("/api/entregables", (req, res) => {
+app.post(
+    "/api/entregables",
+    permitirRoles("estudiante", "administrador"),
+    (req, res) => {
 
-    try {
+        try {
 
-        const datos = req.body;
+            const datos = req.body;
 
-        if (!datos || typeof datos !== "object" || Array.isArray(datos)) {
-            return res.status(400).json({
-                ok: false,
-                mensaje: "Debes enviar un objeto JSON"
+            if (
+                !datos ||
+                typeof datos !== "object" ||
+                Array.isArray(datos)
+            ) {
+                return res.status(400).json({
+                    ok: false,
+                    mensaje: "Debes enviar un objeto JSON"
+                });
+            }
+
+            const errorValidacion = validarEntregable(datos);
+
+            if (errorValidacion) {
+                return res.status(400).json({
+                    ok: false,
+                    mensaje: errorValidacion
+                });
+            }
+
+            const resultado = db.prepare(`
+                INSERT INTO entregables (
+                    etapa_id,
+                    titulo,
+                    descripcion,
+                    estado,
+                    usuario_id
+                )
+                VALUES (?, ?, ?, ?, ?)
+            `).run(
+                datos.etapa_id,
+                datos.titulo.trim(),
+                (datos.descripcion || "").trim(),
+                datos.estado || "pendiente",
+                req.usuario.id
+            );
+
+            const nuevo = db.prepare(`
+                SELECT *
+                FROM entregables
+                WHERE id = ?
+            `).get(resultado.lastInsertRowid);
+
+            res.status(201).json({
+                ok: true,
+                mensaje: "Entregable creado correctamente",
+                datos: nuevo
             });
-        }
 
-        const errorValidacion = validarEntregable(datos);
+        } catch (error) {
 
-        if (errorValidacion) {
-            return res.status(400).json({
+            console.error(error);
+
+            res.status(500).json({
                 ok: false,
-                mensaje: errorValidacion
+                mensaje: "Error al crear el entregable"
             });
+
         }
-
-        const resultado = db.prepare(`
-            INSERT INTO entregables (
-                etapa_id,
-                titulo,
-                descripcion,
-                estado
-            )
-            VALUES (?, ?, ?, ?)
-        `).run(
-            datos.etapa_id,
-            datos.titulo.trim(),
-            (datos.descripcion || "").trim(),
-            datos.estado || "pendiente"
-        );
-
-        const nuevo = db.prepare(`
-            SELECT *
-            FROM entregables
-            WHERE id = ?
-        `).get(resultado.lastInsertRowid);
-
-        res.status(201).json({
-            ok: true,
-            mensaje: "Entregable creado correctamente",
-            datos: nuevo
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-            ok: false,
-            mensaje: "Error al crear el entregable"
-        });
 
     }
-
-});
+);
 
 // ==========================================
 // PUT - ACTUALIZAR ENTREGABLE
@@ -333,9 +383,17 @@ app.put("/api/entregables/:id", (req, res) => {
             });
         }
 
+        if (!puedeEditarEntregable(req.usuario, existente)) {
+            return accesoDenegado(res);
+        }
+
         const datos = req.body;
 
-        if (!datos || typeof datos !== "object" || Array.isArray(datos)) {
+        if (
+            !datos ||
+            typeof datos !== "object" ||
+            Array.isArray(datos)
+        ) {
             return res.status(400).json({
                 ok: false,
                 mensaje: "Debes enviar un objeto JSON"
@@ -403,48 +461,52 @@ app.put("/api/entregables/:id", (req, res) => {
 // DELETE - ELIMINAR ENTREGABLE
 // ==========================================
 
-app.delete("/api/entregables/:id", (req, res) => {
+app.delete(
+    "/api/entregables/:id",
+    permitirRoles("administrador"),
+    (req, res) => {
 
-    try {
+        try {
 
-        const id = validarId(req.params.id);
+            const id = validarId(req.params.id);
 
-        if (id === null) {
-            return res.status(400).json({
-                ok: false,
-                mensaje: "ID no valido"
+            if (id === null) {
+                return res.status(400).json({
+                    ok: false,
+                    mensaje: "ID no valido"
+                });
+            }
+
+            const resultado = db.prepare(`
+                DELETE FROM entregables
+                WHERE id = ?
+            `).run(id);
+
+            if (resultado.changes === 0) {
+                return res.status(404).json({
+                    ok: false,
+                    mensaje: "Entregable no encontrado"
+                });
+            }
+
+            res.json({
+                ok: true,
+                mensaje: "Entregable eliminado correctamente"
             });
-        }
 
-        const resultado = db.prepare(`
-            DELETE FROM entregables
-            WHERE id = ?
-        `).run(id);
+        } catch (error) {
 
-        if (resultado.changes === 0) {
-            return res.status(404).json({
+            console.error(error);
+
+            res.status(500).json({
                 ok: false,
-                mensaje: "Entregable no encontrado"
+                mensaje: "Error al eliminar el entregable"
             });
+
         }
-
-        res.json({
-            ok: true,
-            mensaje: "Entregable eliminado correctamente"
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-            ok: false,
-            mensaje: "Error al eliminar el entregable"
-        });
 
     }
-
-});
+);
 
 // ==========================================
 // RUTAS NO ENCONTRADAS
