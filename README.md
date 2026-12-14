@@ -1,159 +1,266 @@
-﻿# Tutor Virtual ESUCAR — SIVAGON Software
+# SIVAGON Software — Tutor Virtual ESUCAR
 
-Proyecto académico de Desarrollo de Aplicaciones Móviles (DSY1105), DUOC UC.
-Profesor: Juan Azócar M.
+**Informe técnico y documentación del encargo final transversal**  
+**Asignatura:** DSY1105 — Desarrollo de Aplicaciones Móviles | **Institución:** DUOC UC  
+**Profesor:** Juan Azócar M. | **Año:** 2026
 
-> Prototipo educativo. No es una aplicación oficial de Carabineros de Chile ni de la Escuela de Suboficiales.
+> **Aviso institucional:** este es un prototipo académico educativo. No es una aplicación oficial de Carabineros de Chile ni de la Escuela de Suboficiales de Carabineros (ESUCAR).
 
-## Equipo
+## Índice
 
-- Felipe González
-- Yanina Silva
-- Vicente Valenzuela
+1. [Integrantes y propósito](#1-integrantes-y-propósito)
+2. [Introducción y problemática](#2-introducción-y-problemática)
+3. [Objetivos](#3-objetivos)
+4. [Descripción y funcionalidades](#4-descripción-y-funcionalidades)
+5. [Arquitectura y tecnologías](#5-arquitectura-y-tecnologías)
+6. [Persistencia de datos](#6-persistencia-de-datos)
+7. [Backend, endpoints y seguridad](#7-backend-endpoints-y-seguridad)
+8. [Integraciones y recursos nativos](#8-integraciones-y-recursos-nativos)
+9. [Pruebas automatizadas y cobertura](#9-pruebas-automatizadas-y-cobertura)
+10. [Evidencias de funcionamiento](#10-evidencias-de-funcionamiento)
+11. [Ejecución del proyecto](#11-ejecución-del-proyecto)
+12. [APK firmada y consideraciones de instalación](#12-apk-firmada-y-consideraciones-de-instalación)
+13. [Control de versiones y planificación](#13-control-de-versiones-y-planificación)
+14. [Conclusiones y trabajo pendiente](#14-conclusiones-y-trabajo-pendiente)
 
-## Objetivo
+## 1. Integrantes y propósito
 
-Apoyar el seguimiento del trabajo de título de estudiantes de ESUCAR mediante etapas, entregables, calendario, evidencias y herramientas de consulta académica.
+**Equipo SIVAGON Software:** Felipe González, Yanina Silva y Vicente Valenzuela.  
+**Proyecto:** Tutor Virtual ESUCAR.
 
-## Tecnologías
+El proyecto tiene como propósito apoyar el seguimiento del trabajo de título de estudiantes de ESUCAR a través de etapas, entregables, evidencias y herramientas de consulta académica. El trabajo fue desarrollado como prototipo para la asignatura DSY1105.
 
-### Aplicación Android
+## 2. Introducción y problemática
 
-- Kotlin
-- Jetpack Compose y Material Design 3
-- Arquitectura MVVM
-- Room / SQLite
-- DataStore
-- Retrofit
-- Android Keystore para protección de sesiones
+El seguimiento de etapas y entregables académicos puede dificultarse cuando la información se consulta en distintos lugares. Para responder a esa necesidad se desarrolló **Tutor Virtual ESUCAR**, una aplicación Android que reúne funcionalidades de consulta, registro y seguimiento de actividades, junto a servicios de autenticación y consulta de información externa.
 
-### Backend
+La solución combina una interfaz móvil con persistencia local y un backend propio, manteniendo separados los componentes visuales, la lógica de aplicación y el acceso a los datos.
 
-- Node.js y Express
-- SQLite
-- API REST
-- Autenticación mediante JWT
-- Contraseñas protegidas mediante bcrypt
-- Control de acceso según rol
+## 3. Objetivos
 
-### API externa
+**Objetivo general:** desarrollar una aplicación móvil educativa para apoyar la organización y el seguimiento de las etapas y entregables del trabajo de título en un escenario ESUCAR.
 
-- Open-Meteo: información meteorológica mostrada en la aplicación.
+**Objetivos específicos:**
 
-## Arquitectura MVVM
+- Proporcionar una interfaz móvil con navegación y formularios para consultar y gestionar entregables.
+- Aplicar arquitectura MVVM para separar la interfaz de la lógica.
+- Utilizar persistencia local mediante Room/SQLite y DataStore.
+- Integrar una API REST propia con autenticación JWT y permisos según el rol.
+- Incorporar recursos del dispositivo y un servicio meteorológico externo.
+- Verificar comportamientos del sistema mediante pruebas automatizadas y evidencias funcionales.
 
-- Model: representa los datos de la aplicación.
-- View: pantallas y componentes desarrollados con Jetpack Compose.
-- ViewModel: administra el estado y la lógica de presentación.
-- Repository: organiza el acceso a datos locales y remotos.
+## 4. Descripción y funcionalidades
 
-La separación de responsabilidades facilita el mantenimiento y las pruebas.
+- Inicio y cierre de sesión; recuperación de una sesión vigente cuando el token sigue siendo aceptado.
+- Consulta de etapas, entregables y herramientas académicas.
+- Formularios para registrar entregables, con validación de título, descripción y fecha.
+- Gestión de entregables locales y remotos según los permisos correspondientes.
+- Cámara, selección de documentos PDF y visualización de ubicación GPS.
+- Consulta del clima mediante Open-Meteo.
+- Navegación, notificaciones y componentes de interfaz con Material Design 3.
 
-## Funcionalidades
+### Roles de usuario
 
-- Inicio de sesión y cierre de sesión.
-- Recuperación de sesiones vigentes.
-- Consulta de etapas y entregables.
-- Formularios y gestión de entregables.
-- Almacenamiento local con Room y DataStore.
-- Consumo de servicios REST con Retrofit.
-- Consulta de información meteorológica.
-- Cámara, selección de documentos PDF y ubicación GPS.
-- Herramientas de accesibilidad, navegación y notificaciones.
-
-## Roles
-
-| Rol | Entregables remotos |
+| Rol | Acceso documentado sobre entregables remotos |
 |---|---|
 | Estudiante | Consultar, crear y editar los propios |
 | Docente | Consultar |
 | Coordinador | Consultar y editar |
 | Administrador | Crear, consultar, editar y eliminar |
 
-Las restricciones se comprueban también en el backend; no dependen únicamente de ocultar botones.
+Los permisos son comprobados también en el backend. Ocultar botones por rol no sustituye la validación de autorización del servidor.
 
-## Endpoints del backend
+**Nota de verificación:** la pauta también pide registro de cuentas, recuperación de contraseña y modificación del perfil. Antes de marcarlos como finalizados se requiere comprobar su funcionamiento real en esta versión del proyecto.
 
-| Método | Ruta | Función |
+## 5. Arquitectura y tecnologías
+
+| Capa | Tecnologías y responsabilidades |
+|---|---|
+| Interfaz Android | Kotlin, Jetpack Compose y Material 3 |
+| Estado y lógica de presentación | ViewModel y `StateFlow` |
+| Acceso a datos | Clases Repository, Retrofit y DAO de Room |
+| Persistencia local | Room/SQLite y DataStore |
+| Servicios propios | Node.js, Express, API REST y SQLite |
+| Seguridad | JWT, contraseñas protegidas mediante bcrypt, Android Keystore para sesiones cifradas |
+| Servicio público | Open-Meteo |
+| Control de versiones | Git y GitHub |
+
+### Patrón MVVM
+
+```text
+Vista (Jetpack Compose)
+        │ observa estado y envía acciones
+        ▼
+ViewModel (estado, validaciones y operaciones)
+        │ delega acceso a datos
+        ▼
+Repository
+    ├── Room / SQLite y DataStore (local)
+    └── Retrofit / REST (remoto)
+                ├── Backend Express + SQLite
+                └── API pública Open-Meteo
+```
+
+**Ejemplos del código:** `LoginViewModel`, `RegistroEntregableViewModel`, `AuthRepository`, `EntregablesRemoteRepository` y `EsucarRoomRepository`. `ValidacionEntregable` concentra las reglas de formulario fuera de las pantallas de Compose.
+
+## 6. Persistencia de datos
+
+**Almacenamiento local:** Room utiliza entidades y consultas de base de datos para persistir entregables y etapas. DataStore conserva preferencias de la aplicación. La sesión se almacena cifrada con componentes de seguridad de Android.
+
+**Almacenamiento remoto:** el backend Node.js utiliza SQLite para guardar los datos de sus servicios. La aplicación intercambia información con los endpoints mediante Retrofit, sin confundir el almacenamiento local con el del servidor.
+
+En una demostración debe poder explicarse qué información se consulta localmente y qué información depende de que el backend esté encendido.
+
+## 7. Backend, endpoints y seguridad
+
+El backend está construido en **Node.js + Express**, no en Spring Boot. Implementa una API REST y autenticación JWT.
+
+| Método | Endpoint | Propósito |
 |---|---|---|
-| GET | /api/salud | Comprobar el funcionamiento de la API |
-| POST | /api/auth/login | Iniciar sesión |
-| GET | /api/entregables | Consultar entregables |
-| POST | /api/entregables | Crear entregables |
-| PUT | /api/entregables/:id | Modificar entregables |
-| DELETE | /api/entregables/:id | Eliminar entregables |
-| GET | /api/seguridad/mi-perfil | Verificar usuario autenticado |
-| GET | /api/seguridad/solo-administradores | Probar autorización administrativa |
+| GET | `/api/salud` | Comprobar funcionamiento del servicio |
+| POST | `/api/auth/login` | Iniciar sesión |
+| GET | `/api/entregables` | Consultar entregables |
+| POST | `/api/entregables` | Crear entregables |
+| PUT | `/api/entregables/:id` | Modificar entregables |
+| DELETE | `/api/entregables/:id` | Eliminar entregables |
+| GET | `/api/seguridad/mi-perfil` | Verificar un usuario autenticado |
+| GET | `/api/seguridad/solo-administradores` | Comprobar acceso administrativo |
 
-Las operaciones protegidas utilizan tokens JWT y validaciones de permisos.
+La autenticación entrega un token JWT que se utiliza al acceder a rutas protegidas. El backend aplica controles de permisos y responde con errores cuando un usuario no está autorizado (por ejemplo, HTTP 403). Las contraseñas se almacenan utilizando bcrypt. No se deben publicar tokens, claves privadas, contraseñas ni archivos `.env`.
 
-## Ejecución del backend
+## 8. Integraciones y recursos nativos
 
-Se requiere Node.js con las dependencias indicadas en backend/package.json.
+**API externa:** Open-Meteo proporciona información meteorológica que se consulta desde la aplicación y se presenta en pantalla.
 
-Desde la carpeta backend:
+**Recursos del dispositivo:** cámara, ubicación GPS y selección de archivos PDF. Se integran en el flujo de uso del prototipo. La autenticación biométrica también forma parte de la implementación, según la configuración del dispositivo.
 
-    npm ci
-    node index.js
+## 9. Pruebas automatizadas y cobertura
 
-Para ejecutar el prototipo, se debe configurar localmente el entorno del backend sin publicar contraseñas ni secretos en GitHub.
+### 9.1 Pruebas Android (JUnit y Gradle)
 
-## Ejecución de Android
+Se ejecutaron **33 pruebas unitarias Android, sin fallos ni pruebas omitidas**, distribuidas así:
 
-1. Clonar este repositorio.
-2. Abrir la carpeta del proyecto en Android Studio.
-3. Sincronizar Gradle.
-4. Revisar la URL del backend en la configuración de Retrofit.
-5. Conectar un dispositivo Android compatible o iniciar un emulador.
-6. Ejecutar la aplicación desde Android Studio.
+| Clase | Pruebas aprobadas |
+|---|---:|
+| `ValidacionEntregableTest` | 23 |
+| `AuthRepositoryTest` | 9 |
+| `ExampleUnitTest` | 1 |
+| **Total** | **33** |
 
-En las pruebas realizadas se utilizó el backend local en:
+Las validaciones contemplan títulos, descripciones y fechas; el repositorio de autenticación se prueba con respuestas HTTP simuladas para no depender de que el backend esté activo.
 
-    http://192.168.100.2:3000/
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:createDebugUnitTestCoverageReport
+```
 
-Esta dirección corresponde a una red de desarrollo y puede cambiar en otro computador. El servidor y el dispositivo deben tener conectividad entre sí.
+![Evidencia 07: 33 pruebas Android aprobadas](entrega_final/documentacion/02_Evidencias/Evidencia_07_33_Pruebas_Android.png)
 
-## Pruebas
+*Evidencia 07. Resultado de Gradle: 33 pruebas aprobadas, cero fallos y ninguna omitida.*
 
-Se realizaron pruebas funcionales de la aplicación Android en una tablet Samsung.
+### 9.2 Cobertura JaCoCo
 
-Se registraron tres pruebas automatizadas del backend mediante node:test:
+Se generó un informe de cobertura después de ejecutar las 33 pruebas. El resultado global fue aproximadamente **0,49 % de instrucciones** y **1,94 % de ramas** (porcentajes aproximados calculados a partir de las cifras del informe, que redondea la tabla a 0 % y 1 %, respectivamente).
 
-1. La API responde correctamente.
-2. Se rechazan solicitudes protegidas sin JWT.
-3. Se rechazan tokens JWT inválidos.
+Este resultado **no acredita el requisito de 80 % de cobertura de lógica** señalado en la pauta. El informe global incluye además pantallas y otros componentes; medir únicamente la lógica exige definir y justificar el alcance. No se presenta como requisito cumplido.
 
-Resultado documentado: 3 pruebas aprobadas, 0 fallidas.
+![Evidencia 08: informe JaCoCo con 33 pruebas](entrega_final/documentacion/02_Evidencias/Evidencia_08_Cobertura_33_Pruebas.png)
 
-También se documentó una prueba HTTP 403, en la cual un estudiante autenticado intentó acceder a una ruta exclusiva del administrador.
+*Evidencia 08. Resultado inicial actualizado de cobertura. Identifica código que todavía requiere nuevas pruebas.*
 
-Estas pruebas del backend no acreditan por sí solas la cobertura de pruebas unitarias de la lógica Android.
+### 9.3 Pruebas del backend (Node.js)
 
-### Ejecutar pruebas del backend
+Con `node:test` se ejecutaron tres pruebas automatizadas: respuesta de la API, rechazo de solicitudes protegidas sin JWT y rechazo de tokens inválidos. Se obtuvo **3 de 3 aprobadas**. Además, se registró una comprobación de respuesta HTTP 403 ante una acción restringida.
 
-Desde la carpeta backend:
+```powershell
+cd backend
+node --test esucar.test.js
+```
 
-    node --test esucar.test.js
+![Evidencia de pruebas backend](entrega_final/documentacion/02_Evidencias/Evidencia_12_Pruebas_Backend.png)
 
-## APK Release
+*Evidencia 12. Ejecución documentada de las pruebas automatizadas del backend.*
 
-Archivo de distribución:
+## 10. Evidencias de funcionamiento
 
-    entrega_final/SIVAGON_TutorVirtualESUCAR_Release.apk
+Las capturas a continuación corresponden a pruebas y demostraciones registradas durante el desarrollo; sus nombres identifican cada escenario:
 
-La APK fue generada y firmada digitalmente. Se verificó su firma mediante Android SDK apksigner, utilizando APK Signature Scheme v2.
+### API REST y entregables
 
-La clave privada de firma se conserva fuera del repositorio público. No se publican contraseñas ni archivos privados de firma.
+![Evidencia 01: integración REST en tablet](entrega_final/documentacion/02_Evidencias/Evidencia_01_Retrofit_API_REST_Tablet.webp)
 
-La instalación de esta versión Release en un segundo dispositivo Galaxy A13 quedó pendiente debido a un bloqueo de Google Play Protect. Las pruebas funcionales documentadas en la tablet Samsung corresponden a la versión de desarrollo.
+*Evidencia 01. Interfaz de la aplicación con información obtenida mediante Retrofit.*
 
-## Control de versiones
+![Evidencia 02: creación de entregable](entrega_final/documentacion/02_Evidencias/Evidencia_02_POST_Entregable_Tablet.webp)
 
-El proyecto utiliza Git y GitHub para registrar los avances del código.
+*Evidencia 02. Operación POST de creación de un entregable desde la aplicación.*
 
-Repositorio:
-https://github.com/felipegonzalez1983/TutorVirtualESUCAR_PlanB
+![Evidencia 09: edición de entregable](entrega_final/documentacion/02_Evidencias/Evidencia_09_PUT_Entregable_Tablet.webp)
 
-## Estado del proyecto
+*Evidencia 09. Operación PUT de edición de un entregable.*
 
-Prototipo académico destinado a demostración y evaluación. La conexión al backend depende del entorno de red configurado y no corresponde a un servicio de producción publicado en Internet.
+![Evidencia 10: eliminación de entregable](entrega_final/documentacion/02_Evidencias/Evidencia_10_DELETE_Entregable_Tablet.webp)
+
+*Evidencia 10. Operación DELETE de eliminación de un entregable.*
+
+### API meteorológica externa
+
+![Evidencia 11: API pública Open-Meteo](entrega_final/documentacion/02_Evidencias/Evidencia_11_API_OpenMeteo_Tablet.webp)
+
+*Evidencia 11. Visualización de datos meteorológicos obtenidos de una API pública.*
+
+### Histórico de pruebas
+
+Se conservan capturas de la ejecución inicial con 8 pruebas, la ampliación a 24 y los reportes sucesivos de cobertura, para documentar el proceso de medición:
+
+- [Evidencia 03 — 8 pruebas Android](entrega_final/documentacion/02_Evidencias/Evidencia_03_Pruebas_Unitarias_Android.png)
+- [Evidencia 04 — cobertura inicial](entrega_final/documentacion/02_Evidencias/Evidencia_04_Cobertura_Inicial_JaCoCo.png)
+- [Evidencia 05 — 24 pruebas Android](entrega_final/documentacion/02_Evidencias/Evidencia_05_24_Pruebas_Android_Aprobadas.webp)
+- [Evidencia 06 — cobertura con 24 pruebas](entrega_final/documentacion/02_Evidencias/Evidencia_06_Cobertura_24_Pruebas.png)
+
+## 11. Ejecución del proyecto
+
+### 11.1 Backend
+
+Requisitos: Node.js y las dependencias del proyecto.
+
+```powershell
+cd backend
+npm ci
+node index.js
+```
+
+El backend necesita su propia configuración local. No se deben subir archivos `.env`, credenciales ni datos privados al repositorio.
+
+### 11.2 Android
+
+1. Clonar el repositorio y abrirlo con Android Studio.
+2. Sincronizar el proyecto Gradle.
+3. Comprobar que la URL configurada en Retrofit corresponda a un backend accesible.
+4. Conectar una tablet/teléfono compatible o iniciar un emulador.
+5. Ejecutar desde Android Studio y verificar autenticación, consultas y operaciones CRUD.
+
+Durante las pruebas se usó `http://192.168.100.2:3000/`, una dirección **local y no permanente**. En otra red deberá ajustarse; el dispositivo y el servidor deben poder comunicarse.
+
+## 12. APK firmada y consideraciones de instalación
+
+**APK Release:** [`entrega_final/SIVAGON_TutorVirtualESUCAR_Release.apk`](entrega_final/SIVAGON_TutorVirtualESUCAR_Release.apk).
+
+Se generó y verificó su firma con `apksigner`, utilizando APK Signature Scheme v2. La clave privada de firma (`.jks`) se mantiene fuera del repositorio público por seguridad.
+
+**Limitación documentada:** la instalación de esa versión Release en un segundo dispositivo Galaxy A13 quedó pendiente por un bloqueo de Google Play Protect. La demostración funcional en la tablet Samsung se realizó con la versión de desarrollo. No se afirma que se haya instalado exitosamente la Release en ese segundo equipo.
+
+## 13. Control de versiones y planificación
+
+**Repositorio público:** https://github.com/felipegonzalez1983/TutorVirtualESUCAR_PlanB  
+**Versión publicada verificada:** commit `d5bf4b2` (`feat: entrega final SIVAGON ESUCAR con seguridad, API, pruebas y APK firmada`).
+
+Git permite registrar versiones del código y GitHub facilita la consulta del historial. Para documentar planificación colaborativa en Trello se requiere mostrar el tablero y la actividad real; esa evidencia **queda pendiente de verificación** y no se inventa.
+
+## 14. Conclusiones y trabajo pendiente
+
+En este proyecto desarrollamos una aplicación Android con arquitectura MVVM, persistencia local, comunicación con servicios REST propios, autenticación por roles y consulta de una API externa. Las pruebas automatizadas nos permitieron comprobar validaciones de formularios y diferentes respuestas de autenticación. Asimismo, la medición de cobertura nos mostró una limitación importante: pasar todas las pruebas no significa cubrir toda la lógica del proyecto.
+
+Como mejoras pendientes identificamos ampliar las pruebas de ViewModels y repositorios, comprobar el registro de cuentas, recuperación de contraseñas y modificación de perfiles, validar la instalación de la APK Release en otros dispositivos y reforzar la documentación del trabajo colaborativo.
+
+Este repositorio corresponde a un **prototipo académico**, dependiente de un backend de desarrollo local, y no a un servicio productivo institucional.
