@@ -34,18 +34,15 @@ import kotlinx.coroutines.withContext
 // - Gestionar mensajes y estado de procesamiento
 // ======================================================
 
-class EvidenciasViewModel(
-    application: Application
+class EvidenciasViewModel @JvmOverloads constructor(
+    application: Application,
+    private val repository: EsucarRoomRepository =
+        EsucarRoomRepository(application.applicationContext)
 ) : AndroidViewModel(application) {
 
     // ==============================================
     // REPOSITORIO Y ALMACENAMIENTO
     // ==============================================
-
-    private val repository =
-        EsucarRoomRepository(
-            application.applicationContext
-        )
 
     private val resolver =
         application.contentResolver

@@ -12,15 +12,12 @@ import kotlinx.coroutines.flow.Flow
 import java.text.Normalizer
 import java.util.Locale
 
-class EtapasViewModel(
-    application: Application
-) : AndroidViewModel(application) {
-
+class EtapasViewModel @JvmOverloads constructor(
+    application: Application,
     // Acceso a los estados guardados localmente
-    private val entregablesPreferences =
-        EntregablesPreferences(
-            application.applicationContext
-        )
+    private val entregablesPreferences: EntregablesPreferences =
+        EntregablesPreferences(application.applicationContext)
+) : AndroidViewModel(application) {
 
     // Catálogo de etapas metodológicas
     val etapas: List<Etapa> =

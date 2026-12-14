@@ -6,6 +6,7 @@ import android.util.Base64
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 
+import cl.duoc.tutorvirtual.data.AuthApiService
 import cl.duoc.tutorvirtual.data.AuthRepository
 import cl.duoc.tutorvirtual.data.AuthRetrofitClient
 import cl.duoc.tutorvirtual.data.EstudianteDemo
@@ -34,14 +35,16 @@ import retrofit2.HttpException
 // ALMACENAMIENTO CIFRADO CON ANDROID KEYSTORE
 // ======================================================
 
-class LoginViewModel(
-    application: Application
+// Las dependencias se reciben por constructor (con valores por defecto)
+// para poder reemplazarlas por dobles de prueba en las pruebas unitarias.
+// @JvmOverloads mantiene el constructor (Application) que usa viewModel().
+class LoginViewModel @JvmOverloads constructor(
+    application: Application,
+    private val authRepository: AuthRepository = AuthRepository(),
+    private val sesionSeguraStore: SesionSeguraStore =
+        SesionSeguraStore(application),
+    private val authApi: AuthApiService = AuthRetrofitClient.api
 ) : AndroidViewModel(application) {
-
-    private val authRepository = AuthRepository()
-
-    private val sesionSeguraStore =
-        SesionSeguraStore(application)
 
     private val mutexSesion = Mutex()
 
@@ -228,7 +231,7 @@ class LoginViewModel(
                     // Consultar al backend para verificar
                     // que el token siga siendo aceptado.
                     val respuesta =
-                        AuthRetrofitClient.api
+                        authApi
                             .verificarSesion(
                                 "Bearer ${sesion.token}"
                             )

@@ -138,35 +138,48 @@ La autenticación entrega un token JWT que se utiliza al acceder a rutas protegi
 
 ### 9.1 Pruebas Android (JUnit y Gradle)
 
-Se ejecutaron **33 pruebas unitarias Android, sin fallos ni pruebas omitidas**, distribuidas así:
+Las pruebas unitarias se ejecutan en la JVM, sin emulador. Los repositorios, DAO y APIs se reemplazan por dobles de prueba con **MockK**, y las corrutinas de los ViewModels se controlan con **kotlinx-coroutines-test**. Para poder hacerlo, los ViewModels y repositorios reciben sus dependencias por constructor (con valores por defecto, por lo que la app los sigue creando igual con `viewModel()`).
 
-| Clase | Pruebas aprobadas |
-|---|---:|
-| `ValidacionEntregableTest` | 23 |
-| `AuthRepositoryTest` | 9 |
-| `ExampleUnitTest` | 1 |
-| **Total** | **33** |
-
-Las validaciones contemplan títulos, descripciones y fechas; el repositorio de autenticación se prueba con respuestas HTTP simuladas para no depender de que el backend esté activo.
+| Clase de prueba | Qué verifica | Pruebas |
+|---|---|---:|
+| `LoginViewModelTest` | Login, roles, JWT vencido o inválido, cierre y restauración de sesión | 16 |
+| `EvidenciasViewModelTest` | Registro de PDF y fotos, duplicados, eliminación y errores | 16 |
+| `EntregablesApiViewModelTest` | CRUD remoto (GET, POST, PUT, DELETE), validaciones y errores de red | 15 |
+| `ValidacionEntregableTest` | Título, descripción y fechas del formulario | 12 |
+| `AuthRepositoryTest` | Respuestas del backend, errores HTTP 400/401/429/500 y sin conexión | 9 |
+| `EsucarRoomRepositoryTest` | Repositorio Room con DAO simulados y validación de evidencias | 7 |
+| `CatalogosRepositoryTest` | Etapas, hitos, rúbricas, cuentas demo y token JWT en memoria | 7 |
+| `EntregablesRemoteRepositoryTest` | Llamadas Retrofit del CRUD de entregables | 6 |
+| `RegistroEntregableViewModelTest` | Validación y guardado de entregables en Room | 6 |
+| `EtapasViewModelTest` | Búsqueda sin tildes ni mayúsculas y estados por etapa | 6 |
+| `ActualizacionesRepositoryTest` | Novedades: JSON, HTTPS obligatorio y contenido guardado sin conexión | 5 |
+| `EntregablesViewModelTest` | Sincronización DataStore/Room y estados válidos | 5 |
+| `EsucarDatabaseViewModelTest` | Inicialización de la base de datos y errores | 3 |
+| `ClimaViewModelTest` | Consulta a Open-Meteo y error sin Internet | 2 |
+| `ExampleUnitTest` | Prueba de ejemplo del proyecto | 1 |
+| **Total** | | **116** |
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest
-.\gradlew.bat :app:createDebugUnitTestCoverageReport
 ```
 
-![Evidencia 07: 33 pruebas Android aprobadas](entrega_final/documentacion/02_Evidencias/Evidencia_07_33_Pruebas_Android.png)
+### 9.2 Cobertura JaCoCo de la lógica
 
-*Evidencia 07. Resultado de Gradle: 33 pruebas aprobadas, cero fallos y ninguna omitida.*
+La tarea `reporteCoberturaLogica` ejecuta las pruebas y genera el informe:
 
-### 9.2 Cobertura JaCoCo
+```powershell
+.\gradlew.bat :app:reporteCoberturaLogica
+```
 
-Se generó un informe de cobertura después de ejecutar las 33 pruebas. El resultado global fue aproximadamente **0,49 % de instrucciones** y **1,94 % de ramas** (porcentajes aproximados calculados a partir de las cifras del informe, que redondea la tabla a 0 % y 1 %, respectivamente).
+Informe: `app/build/reports/jacoco/reporteCoberturaLogica/html/index.html`
 
-Este resultado **no acredita el requisito de 80 % de cobertura de lógica** señalado en la pauta. El informe global incluye además pantallas y otros componentes; medir únicamente la lógica exige definir y justificar el alcance. No se presenta como requisito cumplido.
+**Alcance medido (lógica):** ViewModels, repositorios, validaciones, modelos y la capa REST (`viewmodel`, `data`, `data/remote`, `data/local`, `model`).
 
-![Evidencia 08: informe JaCoCo con 33 pruebas](entrega_final/documentacion/02_Evidencias/Evidencia_08_Cobertura_33_Pruebas.png)
+**Excluido, con justificación:** código que solo puede probarse en un dispositivo o emulador mediante pruebas instrumentadas: pantallas Compose (`ui`), navegación, notificaciones, `MainActivity`, la base de datos Room y sus DAO (código generado), DataStore (`*Preferences`), Android Keystore (`SesionSeguraStore`), biometría y GPS (`*Helper`) y la configuración de los clientes Retrofit. La lista exacta está en `app/build.gradle.kts` (`exclusionesCobertura`).
 
-*Evidencia 08. Resultado inicial actualizado de cobertura. Identifica código que todavía requiere nuevas pruebas.*
+El informe anterior (0,49 % de instrucciones) medía toda la aplicación, incluidas las pantallas, con 8 pruebas. Se conserva en las evidencias 04, 06 y 08 (sección 10) como registro del proceso.
+
+**Resultado:** ver Evidencia 13 (porcentaje final de cobertura) y Evidencia 14 (resultado de las pruebas).
 
 ### 9.3 Pruebas del backend (Node.js)
 
@@ -217,6 +230,8 @@ Se conservan capturas de la ejecución inicial con 8 pruebas, la ampliación a 2
 - [Evidencia 04 — cobertura inicial](entrega_final/documentacion/02_Evidencias/Evidencia_04_Cobertura_Inicial_JaCoCo.png)
 - [Evidencia 05 — 24 pruebas Android](entrega_final/documentacion/02_Evidencias/Evidencia_05_24_Pruebas_Android_Aprobadas.webp)
 - [Evidencia 06 — cobertura con 24 pruebas](entrega_final/documentacion/02_Evidencias/Evidencia_06_Cobertura_24_Pruebas.png)
+- [Evidencia 07 — pruebas Android de la versión anterior](entrega_final/documentacion/02_Evidencias/Evidencia_07_33_Pruebas_Android.png)
+- [Evidencia 08 — cobertura de toda la app en la versión anterior](entrega_final/documentacion/02_Evidencias/Evidencia_08_Cobertura_33_Pruebas.png)
 
 ## 11. Ejecución del proyecto
 
@@ -261,6 +276,6 @@ Git permite registrar versiones del código y GitHub facilita la consulta del hi
 
 En este proyecto desarrollamos una aplicación Android con arquitectura MVVM, persistencia local, comunicación con servicios REST propios, autenticación por roles y consulta de una API externa. Las pruebas automatizadas nos permitieron comprobar validaciones de formularios y diferentes respuestas de autenticación. Asimismo, la medición de cobertura nos mostró una limitación importante: pasar todas las pruebas no significa cubrir toda la lógica del proyecto.
 
-Como mejoras pendientes identificamos ampliar las pruebas de ViewModels y repositorios, comprobar el registro de cuentas, recuperación de contraseñas y modificación de perfiles, validar la instalación de la APK Release en otros dispositivos y reforzar la documentación del trabajo colaborativo.
+Se agregaron pruebas unitarias de ViewModels y repositorios y un informe JaCoCo enfocado en la lógica (sección 9). Como mejoras pendientes identificamos agregar pruebas instrumentadas para las pantallas y la base de datos Room, comprobar el registro de cuentas, recuperación de contraseñas y modificación de perfiles, validar la instalación de la APK Release en otros dispositivos y reforzar la documentación del trabajo colaborativo.
 
 Este repositorio corresponde a un **prototipo académico**, dependiente de un backend de desarrollo local, y no a un servicio productivo institucional.

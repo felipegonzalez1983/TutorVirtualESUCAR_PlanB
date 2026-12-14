@@ -12,17 +12,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class EntregablesViewModel(
-    application: Application
+class EntregablesViewModel @JvmOverloads constructor(
+    application: Application,
+    private val preferences: EntregablesPreferences =
+        EntregablesPreferences(application.applicationContext),
+    private val repository: EsucarRoomRepository =
+        EsucarRoomRepository(application.applicationContext)
 ) : AndroidViewModel(application) {
-
-    private val preferences = EntregablesPreferences(
-        application.applicationContext
-    )
-
-    private val repository = EsucarRoomRepository(
-        application.applicationContext
-    )
 
     private val mutex = Mutex()
 

@@ -4,6 +4,7 @@ package cl.duoc.tutorvirtual.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.tutorvirtual.data.remote.ClimaActual
+import cl.duoc.tutorvirtual.data.remote.ClimaApiService
 import cl.duoc.tutorvirtual.data.remote.ClimaRetrofitClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,9 @@ data class ClimaUiState(
     val error: String? = null
 )
 
-class ClimaViewModel : ViewModel() {
+class ClimaViewModel(
+    private val api: ClimaApiService = ClimaRetrofitClient.api
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ClimaUiState())
 
@@ -36,7 +39,7 @@ class ClimaViewModel : ViewModel() {
 
             try {
                 val respuesta =
-                    ClimaRetrofitClient.api.obtenerClima()
+                    api.obtenerClima()
 
                 _uiState.value = ClimaUiState(
                     cargando = false,

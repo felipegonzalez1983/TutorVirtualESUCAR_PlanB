@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 
+    // Informe de cobertura de pruebas
+    jacoco
+
     // Procesador de Room
     id("com.google.devtools.ksp") version "2.3.13"
 }
@@ -28,6 +31,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Activa JaCoCo al ejecutar las pruebas unitarias
+            enableUnitTestCoverage = true
+        }
+
         release {
             optimization {
                 enable = true
@@ -49,6 +57,94 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests {
+            // android.util.Log y otras clases del SDK devuelven valores
+            // por defecto en vez de fallar durante las pruebas en la JVM
+            isReturnDefaultValues = true
+        }
+    }
+}
+
+// ==========================================
+// JACOCO - COBERTURA DE LA LOGICA
+// ==========================================
+//
+// Ejecutar:  gradlew :app:reporteCoberturaLogica
+// Informe:   app/build/reports/jacoco/reporteCoberturaLogica/html/index.html
+//
+// Alcance: ViewModels, repositorios, validaciones, modelos y API REST.
+// Se excluye el codigo que solo puede probarse con un dispositivo o
+// emulador (pruebas instrumentadas): pantallas Compose, navegacion,
+// notificaciones, base de datos Room generada, DataStore, Android
+// Keystore, biometria, GPS y la configuracion de los clientes Retrofit.
+
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+val exclusionesCobertura = listOf(
+    // Generado por Android y Room
+    "**/R.class",
+    "**/R$*.class",
+    "**/BuildConfig.*",
+    "**/Manifest*.*",
+    "**/*_Impl*",
+    // Interfaz grafica (Jetpack Compose) y componentes del sistema
+    "**/cl/duoc/tutorvirtual/MainActivity*",
+    "**/cl/duoc/tutorvirtual/ui/**",
+    "**/cl/duoc/tutorvirtual/navigation/**",
+    "**/cl/duoc/tutorvirtual/notifications/**",
+    // Room: base de datos e interfaces DAO (sin logica propia)
+    "**/cl/duoc/tutorvirtual/data/local/EsucarDatabase*",
+    "**/cl/duoc/tutorvirtual/data/local/*Dao*",
+    // DataStore, Android Keystore y hardware del dispositivo
+    "**/cl/duoc/tutorvirtual/data/*Preferences*",
+    "**/cl/duoc/tutorvirtual/data/SesionSeguraStore*",
+    "**/cl/duoc/tutorvirtual/data/*Helper*",
+    // Configuracion de clientes Retrofit (URL base)
+    "**/cl/duoc/tutorvirtual/data/AuthRetrofitClient*",
+    "**/cl/duoc/tutorvirtual/data/remote/RetrofitClient*",
+    "**/cl/duoc/tutorvirtual/data/remote/ClimaRetrofitClient*"
+)
+
+tasks.register<JacocoReport>("reporteCoberturaLogica") {
+    group = "verification"
+    description = "Ejecuta las pruebas unitarias y genera la cobertura de la logica."
+
+    dependsOn("testDebugUnitTest")
+
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+        csv.required.set(false)
+    }
+
+    val build = layout.buildDirectory
+
+    // Clases compiladas de la variante debug (Kotlin y Java)
+    classDirectories.setFrom(
+        fileTree(build) {
+            include(
+                "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/**",
+                "tmp/kotlin-classes/debug/**",
+                "intermediates/javac/debug/compileDebugJavaWithJavac/classes/**"
+            )
+            exclude(exclusionesCobertura)
+        }
+    )
+
+    sourceDirectories.setFrom(files("src/main/java", "src/main/kotlin"))
+
+    executionData.setFrom(
+        fileTree(build) {
+            include(
+                "outputs/unit_test_code_coverage/debugUnitTest/*.exec",
+                "jacoco/testDebugUnitTest.exec"
+            )
+        }
+    )
 }
 
 dependencies {
@@ -147,6 +243,17 @@ dependencies {
     // ==========================================
 
     testImplementation(libs.junit)
+
+    // Dobles de prueba (mocks) para repositorios, DAO y APIs
+    testImplementation("io.mockk:mockk:1.14.5")
+
+    // Pruebas de corrutinas, StateFlow y viewModelScope
+    testImplementation(
+        "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2"
+    )
+
+    // org.json real (en android.jar solo existe como stub)
+    testImplementation("org.json:json:20250517")
 
     androidTestImplementation(
         platform(libs.androidx.compose.bom)

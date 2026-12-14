@@ -9,14 +9,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class EsucarDatabaseViewModel(
-    application: Application
+class EsucarDatabaseViewModel @JvmOverloads constructor(
+    application: Application,
+    private val repository: EsucarRoomRepository =
+        EsucarRoomRepository(application.applicationContext)
 ) : AndroidViewModel(application) {
-
-    private val repository =
-        EsucarRoomRepository(
-            application.applicationContext
-        )
 
     private val _baseDatosLista =
         MutableStateFlow(false)

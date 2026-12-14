@@ -13,13 +13,11 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 
-class RegistroEntregableViewModel(
-    application: Application
+class RegistroEntregableViewModel @JvmOverloads constructor(
+    application: Application,
+    private val repository: EsucarRoomRepository =
+        EsucarRoomRepository(application.applicationContext)
 ) : AndroidViewModel(application) {
-
-    private val repository = EsucarRoomRepository(
-        application.applicationContext
-    )
 
     val etapas = EtapasRepository
         .obtenerEtapas()

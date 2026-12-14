@@ -2,9 +2,12 @@ package cl.duoc.tutorvirtual.data
 
 import android.content.Context
 
+import cl.duoc.tutorvirtual.data.local.EntregableDao
 import cl.duoc.tutorvirtual.data.local.EntregableEntity
 import cl.duoc.tutorvirtual.data.local.EsucarDatabase
+import cl.duoc.tutorvirtual.data.local.EtapaDao
 import cl.duoc.tutorvirtual.data.local.EtapaEntity
+import cl.duoc.tutorvirtual.data.local.EvidenciaDao
 import cl.duoc.tutorvirtual.data.local.EvidenciaEntity
 
 import kotlinx.coroutines.flow.Flow
@@ -20,26 +23,28 @@ import kotlinx.coroutines.flow.Flow
 // Conserva las funciones anteriores.
 // ======================================================
 
-class EsucarRoomRepository(context: Context) {
+class EsucarRoomRepository(
+    private val etapaDao: EtapaDao,
+    private val entregableDao: EntregableDao,
+    // NUEVO: DAO DE EVIDENCIAS
+    private val evidenciaDao: EvidenciaDao
+) {
 
     // ==============================================
     // CONEXION CON SQLITE MEDIANTE ROOM
     // ==============================================
 
-    private val database =
-        EsucarDatabase.obtenerInstancia(
-            context.applicationContext
-        )
+    // La app crea el repositorio con un Context y Room entrega los DAO.
+    // Las pruebas unitarias usan el constructor principal con DAO simulados.
+    constructor(context: Context) : this(
+        EsucarDatabase.obtenerInstancia(context.applicationContext)
+    )
 
-    private val etapaDao =
-        database.etapaDao()
-
-    private val entregableDao =
-        database.entregableDao()
-
-    // NUEVO: DAO DE EVIDENCIAS
-    private val evidenciaDao =
-        database.evidenciaDao()
+    private constructor(database: EsucarDatabase) : this(
+        etapaDao = database.etapaDao(),
+        entregableDao = database.entregableDao(),
+        evidenciaDao = database.evidenciaDao()
+    )
 
     // ==============================================
     // ETAPAS METODOLOGICAS

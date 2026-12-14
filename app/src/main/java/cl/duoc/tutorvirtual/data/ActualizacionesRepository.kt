@@ -22,11 +22,13 @@ data class ResultadoSincronizacion(
 )
 
 class ActualizacionesRepository(
-    context: Context
+    private val preferences: ActualizacionesPreferences
 ) {
 
-    private val preferences = ActualizacionesPreferences(
-        context.applicationContext
+    // La pantalla crea el repositorio con un Context.
+    // Las pruebas unitarias entregan unas preferencias simuladas.
+    constructor(context: Context) : this(
+        ActualizacionesPreferences(context.applicationContext)
     )
 
     // Obtener las novedades guardadas sin usar internet
@@ -130,7 +132,8 @@ class ActualizacionesRepository(
     }
 
     // Convertir JSON descargado a objetos Kotlin
-    private fun convertirJson(
+    // internal: visible para las pruebas unitarias del módulo.
+    internal fun convertirJson(
         contenido: String
     ): List<ActualizacionAcademica> {
 

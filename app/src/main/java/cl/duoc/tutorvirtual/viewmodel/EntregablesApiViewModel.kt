@@ -28,10 +28,10 @@ import kotlinx.coroutines.launch
 // DELETE Eliminar
 // ==========================================
 
-class EntregablesApiViewModel : ViewModel() {
-
-    private val repository =
+class EntregablesApiViewModel(
+    private val repository: EntregablesRemoteRepository =
         EntregablesRemoteRepository()
+) : ViewModel() {
 
     // ======================================
     // ESTADOS DE LA PANTALLA
