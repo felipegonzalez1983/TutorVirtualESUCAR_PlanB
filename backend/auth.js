@@ -1,98 +1,159 @@
 
-package cl.duoc.tutorvirtual.data
-
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.POST
+"use strict";
 
 // ==========================================
-// TUTOR VIRTUAL ESUCAR
+// TUTOR VIRTUAL ESUCAR - SIVAGON
 // AUTENTICACION API REST
-// NODE.JS + SQLITE + JWT
+// Node.js + Express + SQLite + bcrypt + JWT
 // ==========================================
 
-// Datos enviados al servidor
-data class LoginRequest(
-    val identificador: String,
-    val contrasena: String
-)
+const express = require("express");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const db = require("./database");
 
-// Usuario recibido desde SQLite
-data class UsuarioRemoto(
-    val id: Long,
-    val identificador: String,
-    val nombre: String,
-    val correo: String,
-    val curso: String,
-    val rol: String
-)
+const router = express.Router();
 
-// Respuesta del login
-data class LoginResponse(
-    val ok: Boolean,
-    val mensaje: String,
-    val datos: UsuarioRemoto?,
-    val token: String?,
-    val tipoToken: String?,
-    val expiraEnSegundos: Long?
-)
+const JWT_ISSUER = "tutor-virtual-esucar";
+const JWT_AUDIENCE = "esucar-app";
+const TOKEN_EXPIRACION = "1h";
+const EXPIRACION_SEGUNDOS = 3600;
 
-// Respuesta de validacion del JWT.
-// El backend devuelve los datos del usuario
-// obtenidos desde el token autenticado.
-data class PerfilResponse(
-    val ok: Boolean,
-    val mensaje: String,
-    val datos: PerfilAutenticado?
-)
+// ==========================================
+// VALIDAR CONFIGURACION JWT
+// ==========================================
 
-// Los campos opcionales evitan fallos
-// si el JWT contiene solo algunos datos.
-data class PerfilAutenticado(
-    val id: Long? = null,
-    val identificador: String? = null,
-    val nombre: String? = null,
-    val correo: String? = null,
-    val curso: String? = null,
-    val rol: String? = null
-)
+function obtenerSecretoJWT() {
+    const secreto = process.env.JWT_SECRET;
 
-// Servicio Retrofit
-interface AuthApiService {
+    if (!secreto || secreto.length < 64) {
+        throw new Error(
+            "JWT_SECRET no configurada correctamente."
+        );
+    }
 
-    @POST("api/auth/login")
-    suspend fun iniciarSesion(
-        @Body solicitud: LoginRequest
-    ): LoginResponse
-
-    // Verifica el JWT directamente con Node.js.
-    @GET("api/seguridad/mi-perfil")
-    suspend fun verificarSesion(
-        @Header("Authorization") autorizacion: String
-    ): PerfilResponse
+    return secreto;
 }
 
-// Cliente de autenticacion
-object AuthRetrofitClient {
+// ==========================================
+// USUARIO PUBLICO
+// Nunca devolver password_hash
+// ==========================================
 
-    // IP del computador que ejecuta Node.js.
-    // La tablet debe estar en la misma red.
-    private const val BASE_URL =
-        "http://192.168.100.2:3000/"
+function usuarioPublico(usuario) {
+    return {
+        id: usuario.id,
+        identificador: usuario.identificador,
+        nombre: usuario.nombre,
+        correo: usuario.correo,
+        curso: usuario.curso,
+        rol: usuario.rol
+    };
+}
 
-    private val retrofit: Retrofit by lazy {
-        Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .addConverterFactory(
-                GsonConverterFactory.create()
+// ==========================================
+// POST /api/auth/login
+// ==========================================
+
+router.post("/login", async (req, res) => {
+    try {
+        const { identificador, contrasena } = req.body || {};
+
+        if (
+            typeof identificador !== "string" ||
+            typeof contrasena !== "string" ||
+            !identificador.trim() ||
+            !contrasena
+        ) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "Identificador y contraseña obligatorios.",
+                datos: null,
+                token: null
+            });
+        }
+
+        // Buscar por identificador o correo.
+        const usuario = db.prepare(`
+            SELECT
+                id,
+                identificador,
+                nombre,
+                correo,
+                curso,
+                rol,
+                password_hash,
+                activo
+            FROM usuarios
+            WHERE (
+                identificador = ? COLLATE NOCASE
+                OR correo = ? COLLATE NOCASE
             )
-            .build()
-    }
+            LIMIT 1
+        `).get(
+            identificador.trim(),
+            identificador.trim()
+        );
 
-    val api: AuthApiService by lazy {
-        retrofit.create(AuthApiService::class.java)
+        if (!usuario || usuario.activo !== 1) {
+            return res.status(401).json({
+                ok: false,
+                mensaje: "Credenciales incorrectas.",
+                datos: null,
+                token: null
+            });
+        }
+
+        // Comparar contraseña con el hash bcrypt.
+        const contrasenaValida = await bcrypt.compare(
+            contrasena,
+            usuario.password_hash
+        );
+
+        if (!contrasenaValida) {
+            return res.status(401).json({
+                ok: false,
+                mensaje: "Credenciales incorrectas.",
+                datos: null,
+                token: null
+            });
+        }
+
+        // JWT compatible con authMiddleware.js.
+        const token = jwt.sign(
+            {},
+            obtenerSecretoJWT(),
+            {
+                algorithm: "HS256",
+                subject: String(usuario.id),
+                issuer: JWT_ISSUER,
+                audience: JWT_AUDIENCE,
+                expiresIn: TOKEN_EXPIRACION
+            }
+        );
+
+        return res.status(200).json({
+            ok: true,
+            mensaje: "Inicio de sesión exitoso.",
+            datos: usuarioPublico(usuario),
+            token,
+            tipoToken: "Bearer",
+            expiraEnSegundos: EXPIRACION_SEGUNDOS
+        });
+
+    } catch (error) {
+        console.error(
+            "Error en inicio de sesión:",
+            error.message
+        );
+
+        return res.status(500).json({
+            ok: false,
+            mensaje: "Error interno de autenticación.",
+            datos: null,
+            token: null
+        });
     }
-}
+});
+
+module.exports = router;
